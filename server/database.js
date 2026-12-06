@@ -1,109 +1,101 @@
-
 "use strict";
 
-const sqlite3 = require("sqlite3").verbose();
-const path = require("path");
+const { Pool } = require("pg");
 
-const databasePath = path.join(__dirname, "durr.sqlite");
-const db = new sqlite3.Database(databasePath);
+if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required. Configure it in Render Environment.");
+}
 
-db.ready = new Promise((resolve, reject) => {
-    db.serialize(() => {
-        db.run(`
-            CREATE TABLE IF NOT EXISTS messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                author TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                reply_to_id INTEGER
-            )
-        `, (messageError) => {
-            if (messageError) {
-                reject(messageError);
-                return;
-            }
-
-            db.all("PRAGMA table_info(messages)", [], (pragmaError, columns) => {
-                if (pragmaError) {
-                    reject(pragmaError);
-                    return;
-                }
-
-                const hasReplyColumn = columns.some(
-                    column => column.name === "reply_to_id"
-                );
-
-                function createUsersTable() {
-                    db.run(`
-                        CREATE TABLE IF NOT EXISTS users (
-                            id INTEGER PRIMARY KEY AUTOINCREMENT,
-                            username TEXT NOT NULL COLLATE NOCASE UNIQUE,
-                            password_hash TEXT NOT NULL,
-                            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                        )
-                    `, (userError) => {
-                        if (userError) {
-                            reject(userError);
-                            return;
-                        }
-
-                        migrateUserAvatar();
-                    });
-                }
-
-                function migrateUserAvatar() {
-                    db.all("PRAGMA table_info(users)", [], (error, userColumns) => {
-                        if (error) {
-                            reject(error);
-                            return;
-                        }
-
-                        const hasAvatarColumn = userColumns.some(
-                            column => column.name === "avatar_data"
-                        );
-
-                        if (hasAvatarColumn) {
-                            console.log("Durr database initialized.");
-                            resolve();
-                            return;
-                        }
-
-                        db.run(
-                            "ALTER TABLE users ADD COLUMN avatar_data BLOB",
-                            (migrationError) => {
-                                if (migrationError) {
-                                    reject(migrationError);
-                                    return;
-                                }
-
-                                console.log("Added profile picture support.");
-                                console.log("Durr database initialized.");
-                                resolve();
-                            }
-                        );
-                    });
-                }
-
-                if (hasReplyColumn) {
-                    createUsersTable();
-                    return;
-                }
-
-                db.run(
-                    "ALTER TABLE messages ADD COLUMN reply_to_id INTEGER",
-                    (migrationError) => {
-                        if (migrationError) {
-                            reject(migrationError);
-                            return;
-                        }
-
-                        console.log("Added message reply support.");
-                        createUsersTable();
-                    }
-                );
-            });
-        });
-    });
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === "production"
+        ? { rejectUnauthorized: false }
+        : undefined,
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
 });
+
+function toPostgres(sql) {
+    let index = 0;
+    return sql.replace(/\?/g, () => `$${++index}`);
+}
+
+function run(sql, params = [], callback) {
+    const insert = /^\s*INSERT\s+INTO/i.test(sql) && !/\bRETURNING\b/i.test(sql);
+    const statement = insert ? `${sql.trim().replace(/;$/, "")} RETURNING id` : sql;
+
+    pool.query(toPostgres(statement), params)
+        .then((result) => {
+            const context = {
+                lastID: result.rows?.[0]?.id ?? null,
+                changes: result.rowCount ?? 0
+            };
+            if (callback) callback.call(context, null);
+        })
+        .catch((error) => {
+            if (callback) callback.call({ lastID: null, changes: 0 }, error);
+            else console.error("PostgreSQL query error:", error);
+        });
+}
+
+function get(sql, params = [], callback) {
+    pool.query(toPostgres(sql), params)
+        .then(result => callback?.(null, result.rows[0]))
+        .catch(error => callback?.(error));
+}
+
+function all(sql, params = [], callback) {
+    pool.query(toPostgres(sql), params)
+        .then(result => callback?.(null, result.rows))
+        .catch(error => callback?.(error));
+}
+
+const db = {
+    pool,
+    run,
+    get,
+    all,
+    ready: null
+};
+
+db.ready = (async () => {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS users (
+            id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            username TEXT NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            avatar_data BYTEA
+        )
+    `);
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS messages (
+            id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+            author TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            reply_to_id BIGINT
+        )
+    `);
+
+    await pool.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS avatar_data BYTEA
+    `);
+
+    await pool.query(`
+        ALTER TABLE messages
+        ADD COLUMN IF NOT EXISTS reply_to_id BIGINT
+    `);
+
+    await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique
+        ON users (LOWER(username))
+    `);
+
+    console.log("Durr PostgreSQL database initialized.");
+})();
 
 module.exports = db;

@@ -13,7 +13,7 @@ const session = require("express-session");
 const bcrypt = require("bcryptjs");
 const helmet = require("helmet");
 
-const SQLiteStore = require("connect-sqlite3")(session);
+const PgSessionStore = require("connect-pg-simple")(session);
 
 const rateLimitPackage = require("express-rate-limit");
 const rateLimit = rateLimitPackage.rateLimit || rateLimitPackage;
@@ -98,10 +98,11 @@ app.use(express.json({
     limit: "10kb"
 }));
 
-const sessionStore = new SQLiteStore({
-    db: "durr.sqlite",
-    dir: __dirname,
-    table: "sessions"
+const sessionStore = new PgSessionStore({
+    pool: db.pool,
+    tableName: "sessions",
+    createTableIfMissing: true,
+    pruneSessionInterval: 60
 });
 
 const sessionMiddleware = session({
@@ -247,7 +248,7 @@ app.post("/api/auth/register", async (req, res) => {
         }
 
         const existingUser = await dbGet(
-            "SELECT id FROM users WHERE username = ? COLLATE NOCASE",
+            "SELECT id FROM users WHERE LOWER(username) = LOWER(?)",
             [username]
         );
 
@@ -268,7 +269,7 @@ app.post("/api/auth/register", async (req, res) => {
                 [username, passwordHash]
             );
         } catch (error) {
-            if (error.code?.startsWith("SQLITE_CONSTRAINT")) {
+            if (error.code === "23505" || error.code?.startsWith("SQLITE_CONSTRAINT")) {
                 return res.status(409).json({
                     message: "That username is already taken."
                 });
@@ -346,7 +347,7 @@ app.post("/api/auth/login", async (req, res) => {
         const user = await dbGet(
             `SELECT id, username, password_hash
              FROM users
-             WHERE username = ? COLLATE NOCASE`,
+             WHERE LOWER(username) = LOWER(?)`,
             [username]
         );
 
