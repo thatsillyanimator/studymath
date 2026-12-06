@@ -1,21 +1,16 @@
-
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
-
     // ==========================================
     // CHAT ELEMENTS
     // ==========================================
-
     const messageForm = document.getElementById("messageForm");
     const messageInput = document.getElementById("messageInput");
     const messageList = document.getElementById("messageList");
     const chatContent = document.getElementById("chatContent");
-
     const sendButton = document.getElementById("sendMessageButton");
     const connectionStatus = document.querySelector(".header-status");
     const channelName = document.getElementById("currentChannelName");
-
     const channelButtons = document.querySelectorAll("[data-channel]");
     const composerContainer = document.querySelector(".chat-composer-container");
 
@@ -27,7 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const pendingMessages = [];
     const renderedMessageIds = new Set();
-
     const MAX_MESSAGE_LENGTH = 2000;
 
     const durrSocket =
@@ -35,22 +29,33 @@ document.addEventListener("DOMContentLoaded", () => {
             ? window.io()
             : null;
 
+    // ==========================================
+    // CUSTOM EMOJIS
+    // ==========================================
+    const CUSTOM_EMOJIS = {
+        'durr': '/images/durr.png'
+    };
+
+    function renderCustomEmojis(element) {
+        let html = element.innerHTML;
+        for (const [name, src] of Object.entries(CUSTOM_EMOJIS)) {
+            const regex = new RegExp(`:${name}:`, 'g');
+            html = html.replace(regex, `<img src="${src}" class="custom-emoji" alt="${name}" title=":${name}:">`);
+        }
+        element.innerHTML = html;
+    }
 
     // ==========================================
     // PROFILE AVATAR ELEMENTS
     // ==========================================
-
     const userAvatar = document.getElementById("userAvatar");
-
     const avatarModal = document.getElementById("avatarModal");
     const avatarModalBackdrop = document.getElementById("avatarModalBackdrop");
     const avatarCloseButton = document.getElementById("avatarCloseButton");
     const avatarCancelButton = document.getElementById("avatarCancelButton");
-
     const avatarFileInput = document.getElementById("avatarFileInput");
     const avatarCropCanvas = document.getElementById("avatarCropCanvas");
     const avatarCropPlaceholder = document.getElementById("avatarCropPlaceholder");
-
     const avatarZoom = document.getElementById("avatarZoom");
     const avatarSaveButton = document.getElementById("avatarSaveButton");
     const avatarRemoveButton = document.getElementById("avatarRemoveButton");
@@ -71,22 +76,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const AVATAR_SIZE = 256;
     const MAX_SOURCE_SIZE = 10 * 1024 * 1024;
 
-
     // ==========================================
     // ICONS
     // ==========================================
-
     function refreshIcons() {
         if (window.lucide) {
             window.lucide.createIcons();
         }
     }
 
-
     // ==========================================
     // PROFILE AVATAR DISPLAY
     // ==========================================
-
     function makeAvatarUrl(userId) {
         if (!userId) return null;
         return `/api/profile/avatar/${encodeURIComponent(userId)}`;
@@ -99,7 +100,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (url) {
             const image = document.createElement("img");
-
             image.src = `${url}?v=${Date.now()}`;
             image.alt = "";
             image.draggable = false;
@@ -127,72 +127,66 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 
-
     // ==========================================
     // ACCOUNT AND ADMIN STATUS
     // ==========================================
+    async function loadCurrentUser() {
+        try {
+            const response = await fetch("/api/me", {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    Accept: "application/json"
+                }
+            });
 
-   async function loadCurrentUser() {
-    try {
-        const response = await fetch("/api/me", {
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: {
-                Accept: "application/json"
+            const data = await response.json();
+
+            if (data.authenticated === false || !data.user) {
+                console.warn("[Durr Auth] No authenticated user found.");
+                window.location.replace("/");
+                return null;
             }
-        });
 
-        const data = await response.json();
+            if (!response.ok) {
+                throw new Error(
+                    data.message || `Account request failed (${response.status}).`
+                );
+            }
 
-        // Only redirect when the server explicitly says
-        // the current session is unauthenticated.
-        if (data.authenticated === false || !data.user) {
-            console.warn("[Durr Auth] No authenticated user found.");
-            window.location.replace("/");
+            currentUser = data.user;
+            isAdmin = Number(currentUser.id) === 1;
+
+            if (isAdmin) {
+                addAdminNavigationLink();
+            }
+
+            if (userAvatar) {
+                setAvatarImage(
+                    userAvatar,
+                    makeAvatarUrl(currentUser.id),
+                    currentUser.username.charAt(0).toUpperCase()
+                );
+            }
+
+            const usernameElement =
+                document.getElementById("currentUsername");
+
+            if (usernameElement) {
+                usernameElement.textContent = currentUser.username;
+            }
+
+            return currentUser;
+        } catch (error) {
+            console.error("[Durr Auth] Account verification failed:", error);
+
+            addSystemNotice(
+                "Couldn't verify your account. Check your connection and refresh."
+            );
+
             return null;
         }
-
-        // A server error should not automatically log someone out.
-        if (!response.ok) {
-            throw new Error(
-                data.message || `Account request failed (${response.status}).`
-            );
-        }
-
-        currentUser = data.user;
-        isAdmin = Number(currentUser.id) === 1;
-
-        if (isAdmin) {
-            addAdminNavigationLink();
-        }
-
-        if (userAvatar) {
-            setAvatarImage(
-                userAvatar,
-                makeAvatarUrl(currentUser.id),
-                currentUser.username.charAt(0).toUpperCase()
-            );
-        }
-
-        const usernameElement =
-            document.getElementById("currentUsername");
-
-        if (usernameElement) {
-            usernameElement.textContent = currentUser.username;
-        }
-
-        return currentUser;
-
-    } catch (error) {
-        console.error("[Durr Auth] Account verification failed:", error);
-
-        addSystemNotice(
-            "Couldn't verify your account. Check your connection and refresh."
-        );
-
-        return null;
     }
-}
 
     function addAdminNavigationLink() {
         const dropdown = document.getElementById("appDropdown");
@@ -223,11 +217,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const userReady = loadCurrentUser();
 
-
     // ==========================================
     // AVATAR CROP EDITOR
     // ==========================================
-
     function showAvatarError(message) {
         if (avatarError) {
             avatarError.textContent = message || "";
@@ -240,7 +232,6 @@ document.addEventListener("DOMContentLoaded", () => {
         showAvatarError("");
         avatarModal.classList.remove("hidden");
         document.body.style.overflow = "hidden";
-
         refreshIcons();
     }
 
@@ -331,7 +322,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const imageY = (centerY - cropY) / oldScale;
 
         cropScale = nextScale;
-
         cropX = centerX - imageX * cropScale;
         cropY = centerY - imageY * cropScale;
 
@@ -410,13 +400,10 @@ document.addEventListener("DOMContentLoaded", () => {
         image.src = objectUrl;
     }
 
-
     // ==========================================
     // AVATAR DRAGGING
     // ==========================================
-
     if (avatarCropCanvas) {
-
         avatarCropCanvas.addEventListener("pointerdown", (event) => {
             if (!cropImage) return;
 
@@ -432,7 +419,6 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!pointerPosition || !cropImage) return;
 
             const bounds = avatarCropCanvas.getBoundingClientRect();
-
             const scaleX = AVATAR_SIZE / bounds.width;
             const scaleY = AVATAR_SIZE / bounds.height;
 
@@ -500,20 +486,16 @@ document.addEventListener("DOMContentLoaded", () => {
         avatarModalBackdrop.addEventListener("click", closeAvatarModal);
     }
 
-
     // ==========================================
     // SAVE PROFILE PICTURE
     // ==========================================
-
     if (avatarSaveButton) {
         avatarSaveButton.addEventListener("click", async () => {
-
             if (!cropImage || avatarSaving) return;
 
             avatarSaving = true;
             avatarSaveButton.disabled = true;
             avatarSaveButton.textContent = "Saving...";
-
             showAvatarError("");
 
             try {
@@ -552,7 +534,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 updateOwnAvatar(result.avatarUrl);
                 closeAvatarModal();
-
             } catch (error) {
                 console.error("Avatar upload failed:", error);
                 showAvatarError(error.message);
@@ -567,14 +548,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-
     // ==========================================
     // REMOVE PROFILE PICTURE
     // ==========================================
-
     if (avatarRemoveButton) {
         avatarRemoveButton.addEventListener("click", async () => {
-
             if (!currentUser || avatarSaving) return;
 
             const confirmed = window.confirm(
@@ -605,7 +583,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 updateOwnAvatar(null);
                 closeAvatarModal();
-
             } catch (error) {
                 console.error("Avatar removal failed:", error);
                 showAvatarError(error.message);
@@ -619,11 +596,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-
     // ==========================================
     // CONNECTION STATUS
     // ==========================================
-
     function setConnectionStatus(status, message) {
         if (!connectionStatus) return;
 
@@ -642,11 +617,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-
     // ==========================================
     // TIME FORMATTING
     // ==========================================
-
     function formatMessageTime(timestamp) {
         const date = timestamp ? new Date(timestamp) : new Date();
 
@@ -660,28 +633,22 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-
     // ==========================================
     // SYSTEM NOTICES
     // ==========================================
-
     function addSystemNotice(message) {
         if (!messageList) return;
 
         const notice = document.createElement("div");
         notice.className = "chat-system-notice";
         notice.textContent = message;
-
         messageList.appendChild(notice);
-
         scrollToBottom();
     }
-
 
     // ==========================================
     // SCROLLING
     // ==========================================
-
     function scrollToBottom() {
         if (!chatContent) return;
 
@@ -712,18 +679,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 1200);
     }
 
-
     // ==========================================
     // REPLY COMPOSER
     // ==========================================
-
     let replyPreview = document.getElementById("replyPreview");
 
     if (!replyPreview && composerContainer && messageForm) {
         replyPreview = document.createElement("div");
         replyPreview.id = "replyPreview";
         replyPreview.className = "reply-preview hidden";
-
         composerContainer.insertBefore(replyPreview, messageForm);
     }
 
@@ -777,8 +741,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const cancelIcon = document.createElement("i");
         cancelIcon.setAttribute("data-lucide", "x");
-
         cancelButton.appendChild(cancelIcon);
+
         cancelButton.addEventListener("click", clearReply);
 
         replyPreview.append(information, cancelButton);
@@ -792,18 +756,15 @@ document.addEventListener("DOMContentLoaded", () => {
         refreshIcons();
     }
 
-
     // ==========================================
     // COPY MESSAGE
     // ==========================================
-
     async function copyMessage(text) {
         try {
             if (navigator.clipboard && window.isSecureContext) {
                 await navigator.clipboard.writeText(text);
             } else {
                 const temporaryInput = document.createElement("textarea");
-
                 temporaryInput.value = text;
                 temporaryInput.style.position = "fixed";
                 temporaryInput.style.opacity = "0";
@@ -812,7 +773,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 temporaryInput.select();
 
                 const copied = document.execCommand("copy");
-
                 temporaryInput.remove();
 
                 if (!copied) {
@@ -821,18 +781,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             addSystemNotice("Message copied to clipboard.");
-
         } catch (error) {
             console.error("Copy failed:", error);
             addSystemNotice("Couldn't copy that message.");
         }
     }
 
-
     // ==========================================
     // ADMIN MESSAGE DELETION
     // ==========================================
-
     async function deleteMessage(id, button) {
         if (!isAdmin) return;
 
@@ -866,23 +823,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
             removeMessage(id);
             addSystemNotice("Message deleted.");
-
         } catch (error) {
             console.error("Message deletion failed:", error);
-
             addSystemNotice(error.message);
             button.disabled = false;
         }
     }
 
-
     // ==========================================
     // MESSAGE ACTION BUTTON
     // ==========================================
-
     function createActionButton(iconName, label, callback, extraClass = "") {
         const button = document.createElement("button");
-
         button.type = "button";
         button.className = `message-action-button ${extraClass}`.trim();
         button.setAttribute("aria-label", label);
@@ -890,7 +842,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const icon = document.createElement("i");
         icon.setAttribute("data-lucide", iconName);
-
         button.appendChild(icon);
 
         button.addEventListener("click", (event) => {
@@ -901,11 +852,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return button;
     }
 
-
     // ==========================================
     // RENDER MESSAGE
     // ==========================================
-
     function renderMessage(data) {
         if (!messageList || !data) return;
 
@@ -934,7 +883,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const timestamp = data.sentAt || new Date().toISOString();
 
         const welcome = document.querySelector(".chat-welcome");
-
         if (welcome) {
             welcome.remove();
         }
@@ -946,7 +894,6 @@ document.addEventListener("DOMContentLoaded", () => {
             message.dataset.messageId = messageId;
         }
 
-        // Actions toolbar.
         const actions = document.createElement("div");
         actions.className = "message-actions";
 
@@ -975,7 +922,6 @@ document.addEventListener("DOMContentLoaded", () => {
             actions.appendChild(deleteButton);
         }
 
-        // Avatar.
         const avatar = document.createElement("div");
         avatar.className = "message-avatar";
 
@@ -985,14 +931,11 @@ document.addEventListener("DOMContentLoaded", () => {
             author.charAt(0).toUpperCase() || "?"
         );
 
-        // Message body.
         const body = document.createElement("div");
         body.className = "message-body";
 
-        // Original message reference when this is a reply.
         if (data.replyTo) {
             const reference = document.createElement("button");
-
             reference.type = "button";
             reference.className = "message-reply-reference";
 
@@ -1005,6 +948,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             reference.append(arrow, referenceText);
 
+            if (window.twemoji) {
+                twemoji.parse(referenceText, { folder: "svg", ext: ".svg" });
+            }
+
+            // Render custom emojis in reply reference
+            renderCustomEmojis(referenceText);
+
             if (data.replyTo.id) {
                 reference.addEventListener("click", () => {
                     scrollToMessage(data.replyTo.id);
@@ -1016,7 +966,6 @@ document.addEventListener("DOMContentLoaded", () => {
             body.appendChild(reference);
         }
 
-        // Metadata.
         const metadata = document.createElement("div");
         metadata.className = "message-meta";
 
@@ -1031,15 +980,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
         metadata.append(authorElement, timeElement);
 
-        // Message text.
         const textElement = document.createElement("p");
         textElement.className = "message-text";
         textElement.textContent = text;
 
+        if (window.twemoji) {
+            twemoji.parse(textElement, { folder: "svg", ext: ".svg" });
+        }
+
+        // Render custom emojis (replaces :durr: with <img>)
+        renderCustomEmojis(textElement);
+
         body.append(metadata, textElement);
+
         message.append(actions, avatar, body);
 
-        // Insert in chronological order.
         const existingMessages = [
             ...messageList.querySelectorAll(".message-item[data-message-id]")
         ];
@@ -1058,11 +1013,9 @@ document.addEventListener("DOMContentLoaded", () => {
         scrollToBottom();
     }
 
-
     // ==========================================
     // MESSAGE REMOVAL
     // ==========================================
-
     function removeMessage(messageId) {
         const targetId = String(messageId);
 
@@ -1082,11 +1035,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-
     // ==========================================
     // MESSAGE HISTORY
     // ==========================================
-
     function loadMessageHistory(messages) {
         if (!Array.isArray(messages)) return;
 
@@ -1100,17 +1051,14 @@ document.addEventListener("DOMContentLoaded", () => {
         historyLoaded = true;
     }
 
-
     // ==========================================
     // CHANNEL HANDLING
     // ==========================================
-
     function selectChannel(channel) {
         if (channel !== "main-chat") {
             addSystemNotice(
                 "Only #main-chat is connected right now."
             );
-
             return;
         }
 
@@ -1141,11 +1089,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-
     // ==========================================
     // SEND MESSAGE
     // ==========================================
-
     function sendChatMessage(message) {
         const text = String(message || "").trim();
 
@@ -1155,7 +1101,6 @@ document.addEventListener("DOMContentLoaded", () => {
             addSystemNotice(
                 "Messages cannot exceed 2,000 characters."
             );
-
             return false;
         }
 
@@ -1168,7 +1113,6 @@ document.addEventListener("DOMContentLoaded", () => {
             addSystemNotice(
                 "You're disconnected. Your message wasn't sent."
             );
-
             return false;
         }
 
@@ -1185,7 +1129,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 replyTo
             },
             (result) => {
-
                 if (!result || !result.ok) {
                     addSystemNotice(
                         result?.message || "Couldn't send your message."
@@ -1214,11 +1157,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-
     // ==========================================
     // MESSAGE FORM
     // ==========================================
-
     if (messageForm && messageInput) {
         messageForm.addEventListener("submit", (event) => {
             event.preventDefault();
@@ -1238,24 +1179,216 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // ==========================================
+    // EMOJI RACK (emoji picker) — Twemoji-styled
+    // ==========================================
+    const EMOJI_CATEGORIES = [
+        { 
+            title: "Custom", 
+            emojis: [
+                { emoji: "durr", image: "/images/durr.png", name: "durr" }
+            ],
+            isCustom: true
+        },
+        { title: "Smileys & Emotion", emojis: "😀 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥳 😭 😅 🙂 🙃 😉 😌 😜 🤪 🤔 🤗 🙄 😴 🥺 😤 😡 🤯 😱 🤢 🤮 🤧 😷 🤒 🤕 🥵 🥶 😇 🤠 🥸 🫠 🫣 😈 👻 💀 ☠️ 👽 🤖" },
+        { title: "Gestures & Hands", emojis: "👍 👎 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👏 🙌 🤝 🙏 💪 🫶 ✍️ 💅 🤳 👋 🫰" },
+        { title: "Hearts & Love", emojis: "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝" },
+        { title: "Animals & Nature", emojis: "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🐺 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🦖 🐙 🦀 🐠 🐬 🐳 🦈 🌵 🌳 🌴 🌸 🌼 🌻 🌹 🍀 🌍 🌙 ☀️ ⭐ 🌈 ⚡ ❄️ 🔥 💧 🌊" },
+        { title: "Food & Drink", emojis: "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🌽 🥕 🥐 🧀 🥚 🍳 🥓 🍔 🍟 🍕 🌮 🥗 🍿 🍜 🍣 🍦 🍰 🎂 🍫 🍬 🍭 🍪 ☕ 🧋 🍺 🥂 🍷" },
+        { title: "Activities & Objects", emojis: "⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🎮 🕹️ 🎲 🎯 🎸 🎹 🥁 🎺 🎻 🎨 🎭 🚀 ✈️ 🚗 🚌 🚲 ⛵ 🚢 🛸 💻 🖥️ ⌨️ 🖱️ 📱 📷 🎥 📺 ⏰ ⌛" },
+        { title: "Symbols", emojis: "✅ ❌ ❓ ❗ 💯 🔔 🎵 🎶 ➕ ➖ ✔️ ✖️ 🆗 🆕 🔝 ⚠️ 🚫 ✨ 🌟 💫 💥 🎉 🎊 🎈 💡 🔍 🔒 🔓 🔑 💎 🔮 🧲" }
+    ];
+
+    const emojiButton = document.querySelector('.composer-icon-button[aria-label="Emoji"]');
+
+    if (emojiButton && messageInput && messageForm) {
+        // Inject styles once (keeps chat.css untouched).
+        if (!document.getElementById("durr-emoji-styles")) {
+            const style = document.createElement("style");
+            style.id = "durr-emoji-styles";
+            style.textContent = `
+                .chat-composer { position: relative; }
+                .emoji-rack { position:absolute; bottom:calc(100% + 8px); right:0; width:min(360px, calc(100% - 30px)); max-height:320px; overflow-y:auto; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 18px 45px #00000066; padding:12px; z-index:30; display:flex; flex-direction:column; gap:10px; }
+                .emoji-rack[hidden] { display:none; }
+                .emoji-category-title { color:var(--text-muted); font-size:9px; font-weight:700; letter-spacing:1.2px; margin:2px 4px; }
+                .emoji-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(34px, 1fr)); gap:2px; }
+                .emoji-btn { font-size:20px; line-height:1; padding:6px; border:none; background:transparent; border-radius:8px; cursor:pointer; transition:0.12s ease; }
+                .emoji-btn:hover { background:var(--surface-hover); transform:scale(1.15); }
+                .emoji-btn.custom-emoji { padding: 4px; }
+                .emoji-btn.custom-emoji img { width: 28px; height: 28px; }
+                .emoji-rack::-webkit-scrollbar { width:6px; }
+                .emoji-rack::-webkit-scrollbar-thumb { background:var(--surface-hover); border-radius:10px; }
+                .emoji-rack::-webkit-scrollbar-track { background:transparent; }
+                @media (max-width:580px) { .emoji-rack { right:0; } }
+
+                /* Twemoji — Discord-style sizing inside messages */
+                .message-text img.emoji,
+                .message-reply-reference img.emoji,
+                .reply-preview-text img.emoji {
+                    height: 1.35em;
+                    width: auto;
+                    vertical-align: -0.25em;
+                    margin: 0 0.05em;
+                    display: inline-block;
+                }
+                /* Custom emoji in messages */
+                .message-text img.custom-emoji,
+                .message-reply-reference img.custom-emoji {
+                    height: 2em;
+                    width: auto;
+                    vertical-align: -0.4em;
+                    margin: 0 0.1em;
+                }
+                /* Twemoji inside the picker itself */
+                .emoji-btn img.emoji {
+                    width: 22px;
+                    height: 22px;
+                    vertical-align: middle;
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // Build the rack DOM.
+        const rack = document.createElement("div");
+        rack.className = "emoji-rack";
+        rack.setAttribute("role", "dialog");
+        rack.setAttribute("aria-label", "Emoji picker");
+        rack.hidden = true;
+
+        EMOJI_CATEGORIES.forEach(category => {
+            const title = document.createElement("div");
+            title.className = "emoji-category-title";
+            title.textContent = category.title;
+
+            const grid = document.createElement("div");
+            grid.className = "emoji-grid";
+
+            if (category.isCustom) {
+                // Custom emojis are objects with image property
+                category.emojis.forEach(emojiObj => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "emoji-btn custom-emoji";
+                    btn.dataset.emoji = emojiObj.emoji;
+                    btn.dataset.image = emojiObj.image;
+                    btn.dataset.name = emojiObj.name;
+                    btn.setAttribute("aria-label", `Insert ${emojiObj.name}`);
+                    
+                    const img = document.createElement("img");
+                    img.src = emojiObj.image;
+                    img.alt = emojiObj.name;
+                    btn.appendChild(img);
+                    
+                    grid.appendChild(btn);
+                });
+            } else {
+                // Regular unicode emojis
+                category.emojis.split(/\s+/).filter(Boolean).forEach(emoji => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "emoji-btn";
+                    btn.dataset.emoji = emoji;
+                    btn.textContent = emoji;
+                    btn.setAttribute("aria-label", `Insert ${emoji}`);
+                    grid.appendChild(btn);
+                });
+            }
+
+            rack.append(title, grid);
+        });
+
+        // Twemoji-parse the picker so the buttons show Discord-style too.
+        if (window.twemoji) {
+            twemoji.parse(rack, { folder: "svg", ext: ".svg" });
+        }
+
+        messageForm.appendChild(rack);
+
+        function insertEmoji(emoji, image, name) {
+            const start = messageInput.selectionStart ?? messageInput.value.length;
+            const end = messageInput.selectionEnd ?? messageInput.value.length;
+
+            let insertText;
+            if (image) {
+                // Custom image emoji - insert as :name: token
+                insertText = `:${name}:`;
+            } else {
+                insertText = emoji;
+            }
+
+            messageInput.value =
+                messageInput.value.slice(0, start) +
+                insertText +
+                messageInput.value.slice(end);
+
+            const caret = start + insertText.length;
+
+            messageInput.focus();
+            messageInput.setSelectionRange(caret, caret);
+
+            messageInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+
+        function closeRack() {
+            rack.hidden = true;
+            emojiButton.setAttribute("aria-expanded", "false");
+        }
+
+        function openRack() {
+            rack.hidden = false;
+            emojiButton.setAttribute("aria-expanded", "true");
+        }
+
+        emojiButton.setAttribute("aria-expanded", "false");
+
+        emojiButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (rack.hidden) openRack();
+            else closeRack();
+        });
+
+        rack.addEventListener("click", (event) => {
+            const btn = event.target.closest(".emoji-btn");
+            if (!btn) return;
+
+            event.stopPropagation();
+            const emoji = btn.dataset.emoji;
+            const image = btn.dataset.image;
+            const name = btn.dataset.name;
+            insertEmoji(emoji, image, name);
+        });
+
+        document.addEventListener("click", (event) => {
+            if (
+                !rack.hidden &&
+                !rack.contains(event.target) &&
+                event.target !== emojiButton
+            ) {
+                closeRack();
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !rack.hidden) {
+                closeRack();
+            }
+        });
+    }
 
     // ==========================================
     // SOCKET EVENTS
     // ==========================================
-
     if (!durrSocket) {
         setConnectionStatus("disconnected", "Unavailable");
-
         addSystemNotice(
             "Socket.IO couldn't load. Refresh the page and try again."
         );
-
         return;
     }
 
     durrSocket.on("connect", () => {
         historyLoaded = false;
-
         setConnectionStatus("connected", "Connected");
 
         if (sendButton && messageInput) {
@@ -1273,7 +1406,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     durrSocket.on("connect_error", (error) => {
         console.error("Durr Socket.IO error:", error);
-
         setConnectionStatus("disconnected", "Connection error");
     });
 
@@ -1287,7 +1419,6 @@ document.addEventListener("DOMContentLoaded", () => {
         addSystemNotice(
             error.message || "Couldn't load message history."
         );
-
         historyLoaded = true;
     });
 
@@ -1306,11 +1437,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-
     // ==========================================
     // INITIALIZE
     // ==========================================
-
     refreshIcons();
 
     if (sendButton) {

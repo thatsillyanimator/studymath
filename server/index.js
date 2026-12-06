@@ -22,7 +22,7 @@ const { Server } = require("socket.io");
 const db = require("./database");
 const configureSockets = require("./socket");
 const registerProfileAvatarRoutes = require("./profile-avatar");
-const registerModerationRoutes = require("./moderation"); // NEW
+const registerModerationRoutes = require("./moderation");
 
 // ==========================================
 // CONFIGURATION
@@ -324,10 +324,6 @@ app.post("/api/auth/register", async (req, res) => {
 // ACCOUNT LOGIN
 // ==========================================
 
-// ==========================================
-// ACCOUNT LOGIN
-// ==========================================
-
 app.post("/api/auth/login", async (req, res) => {
     try {
         const username =
@@ -376,7 +372,7 @@ app.post("/api/auth/login", async (req, res) => {
             });
         }
 
-        // Clear any stale session cookie left over from a kick/ban so
+        // Clear any stale cookie from a previous kick/ban so
         // regenerate() doesn't choke on a missing session row.
         res.clearCookie("durr.sid", {
             httpOnly: true,
@@ -384,37 +380,38 @@ app.post("/api/auth/login", async (req, res) => {
             secure: isProduction
         });
 
-        req.session.destroy(() => {
-            req.session.regenerate((error) => {
-                if (error) {
-                    console.error("Login session error:", error);
+        // regenerate() already destroys the old session internally.
+        // Do NOT wrap it in req.session.destroy() — that makes
+        // req.session briefly undefined and crashes with connect-pg-simple.
+        req.session.regenerate((error) => {
+            if (error) {
+                console.error("Login session error:", error);
+
+                return res.status(500).json({
+                    message: "Couldn't start your session."
+                });
+            }
+
+            req.session.userId = user.id;
+
+            req.session.save((saveError) => {
+                if (saveError) {
+                    console.error(
+                        "Login session save error:",
+                        saveError
+                    );
 
                     return res.status(500).json({
-                        message: "Couldn't start your session."
+                        message: "Couldn't save your session."
                     });
                 }
 
-                req.session.userId = user.id;
-
-                req.session.save((saveError) => {
-                    if (saveError) {
-                        console.error(
-                            "Login session save error:",
-                            saveError
-                        );
-
-                        return res.status(500).json({
-                            message: "Couldn't save your session."
-                        });
+                return res.json({
+                    message: "Successfully logged in.",
+                    user: {
+                        id: user.id,
+                        username: user.username
                     }
-
-                    return res.json({
-                        message: "Successfully logged in.",
-                        user: {
-                            id: user.id,
-                            username: user.username
-                        }
-                    });
                 });
             });
         });
@@ -427,6 +424,7 @@ app.post("/api/auth/login", async (req, res) => {
         });
     }
 });
+
 // ==========================================
 // CHANGE PASSWORD
 // ==========================================
