@@ -1,0 +1,260 @@
+
+"use strict";
+
+const db = require("./database");
+
+function getAvatarUrl(userId) {
+    return userId
+        ? `/api/profile/avatar/${userId}`
+        : null;
+}
+
+function configureSockets(io) {
+
+    // ==========================================
+    // AUTHENTICATION
+    // ==========================================
+
+    io.use((socket, next) => {
+        const session = socket.request.session;
+
+        if (!session || !session.userId) {
+            return next(new Error("Authentication required."));
+        }
+
+        db.get(
+            "SELECT id, username FROM users WHERE id = ?",
+            [session.userId],
+            (error, user) => {
+
+                if (error) {
+                    console.error("Socket authentication error:", error);
+                    return next(new Error("Authentication failed."));
+                }
+
+                if (!user) {
+                    return next(new Error("Account not found."));
+                }
+
+                socket.data.user = {
+                    id: user.id,
+                    username: user.username,
+                    avatarUrl: getAvatarUrl(user.id)
+                };
+
+                next();
+            }
+        );
+    });
+
+
+    // ==========================================
+    // CONNECTION
+    // ==========================================
+
+    io.on("connection", (socket) => {
+        const user = socket.data.user;
+
+        console.log(`${user.username} connected to Durr.`);
+
+
+        // ==========================================
+        // LOAD MESSAGE HISTORY
+        // ==========================================
+
+        db.all(`
+            SELECT
+                m.id,
+                m.author,
+                m.content,
+                m.created_at,
+                m.reply_to_id,
+                author_user.id AS author_id,
+                original.author AS reply_author,
+                original.content AS reply_content
+            FROM messages AS m
+            LEFT JOIN users AS author_user
+                ON author_user.username = m.author
+            LEFT JOIN messages AS original
+                ON original.id = m.reply_to_id
+            ORDER BY m.id DESC
+            LIMIT 100
+        `, [], (error, rows) => {
+
+            if (error) {
+                console.error("Message history error:", error);
+
+                socket.emit("chat:history:error", {
+                    message: "Couldn't load message history."
+                });
+
+                return;
+            }
+
+            const history = rows.reverse().map(row => ({
+                id: row.id,
+                author: row.author,
+                avatarUrl: getAvatarUrl(row.author_id),
+                text: row.content,
+
+                sentAt: row.created_at.includes("T")
+                    ? row.created_at
+                    : row.created_at.replace(" ", "T") + "Z",
+
+                replyTo: row.reply_to_id ? {
+                    id: row.reply_to_id,
+                    author: row.reply_author || "Unavailable",
+                    text: row.reply_content || "Original message was deleted."
+                } : null
+            }));
+
+            socket.emit("chat:history", history);
+        });
+
+
+        // ==========================================
+        // SEND MESSAGE
+        // ==========================================
+
+        socket.on("chat:send", (payload = {}, acknowledge) => {
+
+            const respond = typeof acknowledge === "function"
+                ? acknowledge
+                : () => {};
+
+            const text =
+                typeof payload.text === "string"
+                    ? payload.text.trim()
+                    : "";
+
+            if (!text) {
+                return respond({
+                    ok: false,
+                    message: "Message cannot be empty."
+                });
+            }
+
+            if (text.length > 2000) {
+                return respond({
+                    ok: false,
+                    message: "Messages cannot exceed 2,000 characters."
+                });
+            }
+
+            const replyId = payload.replyTo == null
+                ? null
+                : Number(payload.replyTo);
+
+            if (
+                replyId !== null &&
+                (!Number.isSafeInteger(replyId) || replyId < 1)
+            ) {
+                return respond({
+                    ok: false,
+                    message: "Invalid reply target."
+                });
+            }
+
+
+            // ======================================
+            // SAVE MESSAGE
+            // ======================================
+
+            function saveMessage(originalMessage = null) {
+
+                const sentAt = new Date().toISOString();
+
+                db.run(`
+                    INSERT INTO messages
+                        (author, content, created_at, reply_to_id)
+                    VALUES (?, ?, ?, ?)
+                `, [
+                    user.username,
+                    text,
+                    sentAt,
+                    originalMessage ? originalMessage.id : null
+                ], function (error) {
+
+                    if (error) {
+                        console.error("Message save error:", error);
+
+                        return respond({
+                            ok: false,
+                            message: "Couldn't save your message."
+                        });
+                    }
+
+                    const message = {
+                        id: this.lastID,
+                        author: user.username,
+                        avatarUrl: getAvatarUrl(user.id),
+                        text,
+                        sentAt,
+
+                        replyTo: originalMessage ? {
+                            id: originalMessage.id,
+                            author: originalMessage.author,
+                            text: originalMessage.content
+                        } : null
+                    };
+
+                    // Broadcast only after SQLite confirms the save.
+                    io.emit("chat:message", message);
+
+                    respond({
+                        ok: true,
+                        id: message.id
+                    });
+                });
+            }
+
+
+            // ======================================
+            // REPLY LOOKUP
+            // ======================================
+
+            if (replyId === null) {
+                saveMessage();
+                return;
+            }
+
+            db.get(
+                `SELECT id, author, content
+                 FROM messages
+                 WHERE id = ?`,
+                [replyId],
+                (error, originalMessage) => {
+
+                    if (error) {
+                        console.error("Reply lookup error:", error);
+
+                        return respond({
+                            ok: false,
+                            message: "Couldn't find the original message."
+                        });
+                    }
+
+                    if (!originalMessage) {
+                        return respond({
+                            ok: false,
+                            message: "The message you're replying to no longer exists."
+                        });
+                    }
+
+                    saveMessage(originalMessage);
+                }
+            );
+        });
+
+
+        // ==========================================
+        // DISCONNECT
+        // ==========================================
+
+        socket.on("disconnect", () => {
+            console.log(`${user.username} disconnected from Durr.`);
+        });
+    });
+}
+
+module.exports = configureSockets;

@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#20212a">
+
+    <title>Admin Panel — Durr</title>
+
+    <link rel="stylesheet" href="/styles/admin.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/scripts/admin.js" defer></script>
+</head>
+
+<body>
+
+    <div class="admin-app">
+
+        <header class="admin-header">
+
+            <a href="/chat/" class="admin-logo">
+                <img src="/images/durr.png" alt="">
+                <span>durr<span>.</span></span>
+            </a>
+
+            <div class="admin-header-right">
+
+                <div class="admin-badge">
+                    <i data-lucide="shield-check"></i>
+                    Administrator
+                </div>
+
+                <a href="/chat/" class="header-button">
+                    <i data-lucide="message-circle"></i>
+                    Back to chat
+                </a>
+
+                <button class="header-button logout-button" id="logoutButton">
+                    <i data-lucide="log-out"></i>
+                    Log out
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <main class="admin-main">
+
+            <section class="admin-heading">
+
+                <div>
+                    <span class="admin-eyebrow">DURR MANAGEMENT</span>
+                    <h1>Moderation Panel</h1>
+                    <p>Manage your community and keep Durr running smoothly.</p>
+                </div>
+
+                <button class="refresh-button" id="refreshButton">
+                    <i data-lucide="refresh-cw"></i>
+                    Refresh
+                </button>
+
+            </section>
+
+
+            <!-- STATISTICS -->
+
+            <section class="stats-grid">
+
+                <article class="stat-card">
+                    <div class="stat-icon purple">
+                        <i data-lucide="users"></i>
+                    </div>
+
+                    <div>
+                        <span>TOTAL ACCOUNTS</span>
+                        <h2 id="totalUsers">—</h2>
+                    </div>
+                </article>
+
+
+                <article class="stat-card">
+                    <div class="stat-icon blue">
+                        <i data-lucide="messages-square"></i>
+                    </div>
+
+                    <div>
+                        <span>TOTAL MESSAGES</span>
+                        <h2 id="totalMessages">—</h2>
+                    </div>
+                </article>
+
+
+                <article class="stat-card">
+                    <div class="stat-icon green">
+                        <i data-lucide="shield-check"></i>
+                    </div>
+
+                    <div>
+                        <span>YOUR ADMIN ID</span>
+                        <h2>#1</h2>
+                    </div>
+                </article>
+
+            </section>
+
+
+            <!-- NOTICE -->
+
+            <p class="admin-notice" id="adminNotice" role="status"></p>
+
+
+            <!-- MEMBERS -->
+
+            <section class="admin-card">
+
+                <div class="admin-card-heading">
+                    <div>
+                        <span class="card-eyebrow">COMMUNITY</span>
+                        <h2>Members</h2>
+                        <p>Registered Durr accounts.</p>
+                    </div>
+
+                    <span class="card-count" id="memberCount">0 members</span>
+                </div>
+
+
+                <div class="table-wrapper">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ACCOUNT</th>
+                                <th>USERNAME</th>
+                                <th>JOINED</th>
+                                <th>ROLE</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="memberRows">
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    Loading members...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- RECENT MESSAGES -->
+
+            <section class="admin-card">
+
+                <div class="admin-card-heading">
+                    <div>
+                        <span class="card-eyebrow">CHAT MODERATION</span>
+                        <h2>Recent messages</h2>
+                        <p>Review messages sent in Durr.</p>
+                    </div>
+
+                    <span class="card-count" id="messageCount">0 messages</span>
+                </div>
+
+
+                <div class="table-wrapper">
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>AUTHOR</th>
+                                <th>MESSAGE</th>
+                                <th>DATE</th>
+                                <th>ACTION</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="messageRows">
+                            <tr>
+                                <td colspan="4" class="empty-state">
+                                    Loading messages...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <footer class="admin-footer">
+                Durr Administration · Owner account #1
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

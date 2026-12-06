@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#20212a">
+
+    <title>Settings — Durr</title>
+    <link rel="stylesheet" href="/styles/avatar.css">
+
+    <link rel="stylesheet" href="/styles/settings.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/scripts/settings.js" defer></script>
+</head>
+
+<body>
+
+    <div class="settings-app">
+
+        <header class="app-header">
+
+            <div class="header-left">
+
+                <a href="/chat/" class="app-logo">
+                    <img src="/images/durr.png" alt="">
+                    <span>durr<span>.</span></span>
+                </a>
+
+                <div class="app-navigation">
+
+                    <button class="app-menu-button" id="appMenuButton" aria-label="Open navigation" aria-expanded="false">
+                        <i data-lucide="menu"></i>
+                    </button>
+
+                    <div class="app-dropdown" id="appDropdown">
+
+                        <a href="/chat/" class="app-dropdown-item">
+                            <i data-lucide="message-circle"></i>
+                            <span>Chat</span>
+                        </a>
+
+                        <a href="/music/" class="app-dropdown-item">
+                            <i data-lucide="music-2"></i>
+                            <span>Music</span>
+                        </a>
+
+                        <a href="/games/" class="app-dropdown-item">
+                            <i data-lucide="gamepad-2"></i>
+                            <span>Games</span>
+                        </a>
+
+                        <a href="/browser/" class="app-dropdown-item">
+                            <i data-lucide="globe"></i>
+                            <span>Browser</span>
+                        </a>
+
+                        <div class="dropdown-divider"></div>
+
+                        <a href="/friends/" class="app-dropdown-item">
+                            <i data-lucide="users"></i>
+                            <span>Friends</span>
+                        </a>
+
+                        <a href="/settings/" class="app-dropdown-item selected">
+                            <i data-lucide="settings"></i>
+                            <span>Settings</span>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="header-right">
+                <a href="/chat/" class="back-to-chat">
+                    <i data-lucide="message-circle"></i>
+                    Back to chat
+                </a>
+            </div>
+
+        </header>
+
+
+        <main class="settings-layout">
+
+            <aside class="settings-sidebar">
+
+                <div class="settings-sidebar-heading">
+                    <span>USER SETTINGS</span>
+                    <h2>Settings</h2>
+                </div>
+
+                <div class="settings-navigation">
+
+                    <button class="settings-nav-item active" data-settings-tab="account">
+                        <i data-lucide="user-round"></i>
+                        <span>My Account</span>
+                    </button>
+
+                    <button class="settings-nav-item" data-settings-tab="security">
+                        <i data-lucide="shield-check"></i>
+                        <span>Password & Security</span>
+                    </button>
+
+                </div>
+
+                <div class="settings-sidebar-footer">
+                    <span>MORE SETTINGS COMING SOON</span>
+                </div>
+
+            </aside>
+
+
+            <section class="settings-main">
+
+                <div class="settings-content">
+
+
+                    <!-- ACCOUNT SETTINGS -->
+
+                    <section class="settings-panel active" data-settings-panel="account">
+
+                        <div class="settings-page-heading">
+                            <span class="settings-eyebrow">YOUR PROFILE</span>
+                            <h1>My Account</h1>
+                            <p>Manage your Durr account information.</p>
+                        </div>
+
+
+                        <article class="profile-card">
+
+                            <div class="profile-avatar" id="profileAvatar">
+                                ?
+                            </div>
+
+                            <div class="profile-card-info">
+                                <span>YOUR ACCOUNT</span>
+                                <h2 id="profileUsername">Loading...</h2>
+                                <p>Member of Durr</p>
+                            </div>
+
+                            <div class="profile-status">
+                                <span></span>
+                                Online
+                            </div>
+
+                        </article>
+
+
+                        <div class="settings-section">
+
+                            <div class="settings-section-heading">
+                                <h3>Account information</h3>
+                                <p>Your account details.</p>
+                            </div>
+
+                            <div class="settings-info-card">
+
+                                <div class="settings-info-row">
+                                    <div>
+                                        <span class="info-label">USERNAME</span>
+                                        <strong id="accountUsername">Loading...</strong>
+                                    </div>
+                                </div>
+
+                                <div class="settings-info-row">
+                                    <div>
+                                        <span class="info-label">ACCOUNT ID</span>
+                                        <strong id="accountId">Loading...</strong>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="settings-section">
+
+                            <div class="settings-section-heading">
+                                <h3>Account actions</h3>
+                                <p>Manage your current session.</p>
+                            </div>
+
+                            <div class="settings-action-card">
+
+                                <div class="settings-action-info">
+                                    <strong>Log out</strong>
+                                    <p>Sign out of your Durr account on this browser.</p>
+                                </div>
+
+                                <button class="danger-button" id="logoutButton">
+                                    <i data-lucide="log-out"></i>
+                                    Log out
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+
+                    <!-- SECURITY SETTINGS -->
+
+                    <section class="settings-panel" data-settings-panel="security">
+
+                        <div class="settings-page-heading">
+                            <span class="settings-eyebrow">KEEP YOUR ACCOUNT SAFE</span>
+                            <h1>Password & Security</h1>
+                            <p>Update your password to keep your account secure.</p>
+                        </div>
+
+
+                        <div class="settings-section">
+
+                            <div class="settings-section-heading">
+                                <h3>Change password</h3>
+                                <p>Choose a new password for your Durr account.</p>
+                            </div>
+
+                            <form class="settings-form" id="passwordForm">
+
+                                <label for="currentPassword">
+                                    Current password
+                                </label>
+
+                                <input
+                                    type="password"
+                                    id="currentPassword"
+                                    name="currentPassword"
+                                    placeholder="Enter your current password"
+                                    autocomplete="current-password"
+                                    required
+                                >
+
+                                <label for="newPassword">
+                                    New password
+                                </label>
+
+                                <input
+                                    type="password"
+                                    id="newPassword"
+                                    name="newPassword"
+                                    placeholder="Enter your new password"
+                                    minlength="8"
+                                    maxlength="128"
+                                    autocomplete="new-password"
+                                    required
+                                >
+
+                                <label for="confirmNewPassword">
+                                    Confirm new password
+                                </label>
+
+                                <input
+                                    type="password"
+                                    id="confirmNewPassword"
+                                    name="confirmNewPassword"
+                                    placeholder="Confirm your new password"
+                                    minlength="8"
+                                    maxlength="128"
+                                    autocomplete="new-password"
+                                    required
+                                >
+
+                                <button class="primary-button" type="submit" id="passwordSubmit">
+                                    Update password
+                                    <i data-lucide="arrow-right"></i>
+                                </button>
+
+                            </form>
+
+                        </div>
+
+
+                        <div class="settings-security-note">
+                            <i data-lucide="info"></i>
+                            <p>
+                                Durr never stores your password as plain text.
+                                Your password is securely hashed before being saved.
+                            </p>
+                        </div>
+
+                    </section>
+
+
+                    <p class="settings-notice" id="settingsNotice" role="status"></p>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+</html>

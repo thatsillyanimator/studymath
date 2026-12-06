@@ -1,0 +1,475 @@
+
+:root {
+    --background: #20212a;
+    --sidebar: #252630;
+    --surface: #2b2c37;
+    --surface-light: #323440;
+    --surface-hover: #3b3d4b;
+    --border: #3b3d49;
+
+    --text: #ffffff;
+    --text-secondary: #a8aab8;
+    --text-muted: #777989;
+
+    --accent: #8996f5;
+    --green: #72d6a4;
+    --red: #e78b8b;
+    --blue: #76a9ee;
+
+    --font: "Rubik", sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font);
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button svg,
+a svg {
+    width: 16px;
+    height: 16px;
+}
+
+.admin-app {
+    min-height: 100vh;
+}
+
+/* HEADER */
+
+.admin-header {
+    min-height: 68px;
+    padding: 0 6%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border);
+}
+
+.admin-logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+}
+
+.admin-logo img {
+    width: 29px;
+    height: 29px;
+    object-fit: contain;
+}
+
+.admin-logo span span {
+    color: var(--accent);
+}
+
+.admin-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-badge {
+    min-height: 34px;
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--green);
+    background: #72d6a412;
+    border: 1px solid #72d6a42c;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.admin-badge svg {
+    width: 15px;
+    height: 15px;
+}
+
+.header-button {
+    min-height: 35px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    background: var(--surface-light);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 10px;
+    transition: 0.15s ease;
+}
+
+.header-button:hover {
+    color: white;
+    background: var(--surface-hover);
+}
+
+.logout-button:hover {
+    color: var(--red);
+}
+
+/* MAIN */
+
+.admin-main {
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 48px 35px 35px;
+}
+
+.admin-heading {
+    margin-bottom: 27px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.admin-eyebrow,
+.card-eyebrow {
+    color: var(--accent);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.admin-heading h1 {
+    margin-top: 9px;
+    font-size: 29px;
+    letter-spacing: -1px;
+}
+
+.admin-heading p,
+.admin-card-heading p {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.refresh-button {
+    min-height: 38px;
+    padding: 0 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 10px;
+    transition: 0.15s ease;
+}
+
+.refresh-button:hover {
+    color: white;
+    background: var(--surface-hover);
+}
+
+/* STATISTICS */
+
+.stats-grid {
+    margin-bottom: 26px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.stat-card {
+    min-height: 105px;
+    padding: 19px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.stat-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+}
+
+.stat-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.stat-icon.purple {
+    color: var(--accent);
+    background: #8996f51a;
+}
+
+.stat-icon.blue {
+    color: var(--blue);
+    background: #76a9ee1a;
+}
+
+.stat-icon.green {
+    color: var(--green);
+    background: #72d6a41a;
+}
+
+.stat-card span {
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.stat-card h2 {
+    margin-top: 6px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* CARDS */
+
+.admin-card {
+    margin-top: 19px;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+}
+
+.admin-card-heading {
+    min-height: 93px;
+    padding: 19px 21px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    border-bottom: 1px solid var(--border);
+}
+
+.admin-card-heading h2 {
+    margin-top: 5px;
+    font-size: 16px;
+}
+
+.card-count {
+    padding: 7px 10px;
+    color: var(--text-secondary);
+    background: var(--surface-light);
+    border-radius: 7px;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+/* TABLES */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+thead {
+    background: #ffffff04;
+}
+
+th {
+    padding: 13px 18px;
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+
+td {
+    padding: 14px 18px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    vertical-align: middle;
+}
+
+tbody tr {
+    transition: background 0.15s ease;
+}
+
+tbody tr:hover {
+    background: #ffffff04;
+}
+
+.account-id {
+    color: var(--text-muted);
+    font-family: monospace;
+}
+
+.member-name {
+    color: white;
+    font-weight: 600;
+}
+
+.role-badge {
+    padding: 5px 8px;
+    display: inline-block;
+    color: var(--text-secondary);
+    background: var(--surface-light);
+    border-radius: 6px;
+    font-size: 8px;
+}
+
+.role-badge.owner {
+    color: var(--green);
+    background: #72d6a419;
+}
+
+.message-preview {
+    max-width: 400px;
+    display: block;
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.delete-button {
+    min-height: 29px;
+    padding: 0 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--red);
+    background: #e78b8b12;
+    border: 1px solid #e78b8b30;
+    border-radius: 7px;
+    font-size: 9px;
+    transition: 0.15s ease;
+}
+
+.delete-button:hover {
+    color: white;
+    background: #c85f5f;
+    border-color: #c85f5f;
+}
+
+.delete-button svg {
+    width: 13px;
+    height: 13px;
+}
+
+.empty-state {
+    padding: 30px 15px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.admin-notice {
+    min-height: 18px;
+    margin: 8px 0;
+    color: var(--red);
+    font-size: 11px;
+}
+
+.admin-notice.success {
+    color: var(--green);
+}
+
+.admin-footer {
+    margin-top: 28px;
+    color: var(--text-muted);
+    font-size: 9px;
+    text-align: center;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 750px) {
+    .admin-main {
+        padding: 35px 18px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .admin-header {
+        padding: 0 17px;
+    }
+
+    .admin-header-right {
+        gap: 6px;
+    }
+
+    .admin-badge {
+        font-size: 0;
+    }
+
+    .admin-badge svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .header-button {
+        padding: 0 9px;
+        font-size: 0;
+    }
+
+    .header-button svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+
+@media (max-width: 460px) {
+    .admin-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+        min-height: 82px;
+    }
+
+    .admin-card-heading {
+        padding: 15px;
+    }
+
+    th,
+    td {
+        padding: 12px;
+    }
+}

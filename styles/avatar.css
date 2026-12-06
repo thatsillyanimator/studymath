@@ -1,0 +1,294 @@
+
+/* ==========================================
+   PROFILE AVATARS
+========================================== */
+
+.user-avatar {
+    padding: 0;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.user-avatar:hover {
+    border-color: var(--accent);
+    transform: scale(1.05);
+}
+
+.user-avatar:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.user-avatar img,
+.message-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.message-avatar {
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+
+/* ==========================================
+   AVATAR MODAL
+========================================== */
+
+.avatar-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.avatar-modal.hidden {
+    display: none;
+}
+
+.avatar-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: #000000a8;
+    backdrop-filter: blur(5px);
+}
+
+.avatar-modal-content {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 430px);
+    padding: 25px;
+    background: var(--sidebar);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    box-shadow: 0 20px 70px #00000070;
+}
+
+.avatar-modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 31px;
+    height: 31px;
+    display: grid;
+    place-items: center;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.avatar-modal-close:hover {
+    color: white;
+    background: var(--surface-hover);
+}
+
+.avatar-modal-close svg {
+    width: 16px;
+    height: 16px;
+}
+
+.avatar-modal-heading {
+    margin-bottom: 22px;
+}
+
+.avatar-modal-heading h2 {
+    padding-right: 30px;
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.avatar-modal-heading p {
+    margin-top: 7px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================
+   CROP AREA
+========================================== */
+
+.avatar-crop-area {
+    position: relative;
+    width: 256px;
+    height: 256px;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #171820;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    touch-action: none;
+}
+
+.avatar-crop-area canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+}
+
+.avatar-crop-area canvas:active {
+    cursor: grabbing;
+}
+
+.avatar-crop-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.avatar-crop-placeholder.hidden {
+    display: none;
+}
+
+.avatar-crop-placeholder svg {
+    width: 32px;
+    height: 32px;
+    color: var(--accent);
+}
+
+.avatar-crop-placeholder span {
+    font-size: 11px;
+}
+
+
+/* ==========================================
+   ZOOM
+========================================== */
+
+.avatar-zoom-label {
+    display: block;
+    margin-top: 20px;
+    margin-bottom: 9px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#avatarZoom {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+#avatarZoom:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   MODAL ACTIONS
+========================================== */
+
+.avatar-modal-error {
+    min-height: 17px;
+    margin-top: 12px;
+    color: var(--red);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.avatar-modal-actions {
+    margin-top: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.avatar-modal-right-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.avatar-secondary-button,
+.avatar-save-button {
+    min-height: 36px;
+    padding: 0 12px;
+    color: var(--text-secondary);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.avatar-secondary-button:hover {
+    color: white;
+    background: var(--surface-hover);
+}
+
+.avatar-save-button {
+    color: white;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.avatar-save-button:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+}
+
+.avatar-save-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.avatar-secondary-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 480px) {
+    .avatar-modal {
+        padding: 12px;
+    }
+
+    .avatar-modal-content {
+        padding: 20px;
+    }
+
+    .avatar-crop-area {
+        width: min(256px, 100%);
+        height: auto;
+        aspect-ratio: 1;
+    }
+
+    .avatar-modal-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .avatar-modal-right-actions {
+        justify-content: flex-end;
+    }
+}

@@ -1,0 +1,562 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#20212a">
+
+    <title>StudyMath | Free Learning Site, Algebra, Geometry</title>
+
+    <link rel="stylesheet" href="/styles/chat.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/avatar.css">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/scripts/chat.js" defer></script>
+</head>
+
+<body>
+
+    <div class="chat-app">
+
+        <!-- TOP NAVIGATION -->
+
+        <header class="app-header">
+
+            <div class="header-left">
+
+                <a href="/chat/" class="app-logo">
+                    <img src="/images/durr.png" alt="">
+                    <span>durr<span>.</span></span>
+                </a>
+
+                <div class="app-navigation">
+
+                    <button class="app-menu-button" id="appMenuButton" aria-label="Open navigation" aria-expanded="false">
+                        <i data-lucide="menu"></i>
+                    </button>
+
+                    <div class="app-dropdown" id="appDropdown">
+
+                        <a href="/chat/" class="app-dropdown-item selected">
+                            <i data-lucide="message-circle"></i>
+                            <span>Chat</span>
+                        </a>
+
+                        <a href="/music/" class="app-dropdown-item">
+                            <i data-lucide="music-2"></i>
+                            <span>Music</span>
+                        </a>
+
+                        <a href="/games/" class="app-dropdown-item">
+                            <i data-lucide="gamepad-2"></i>
+                            <span>Games</span>
+                        </a>
+
+                        <a href="/browser/" class="app-dropdown-item">
+                            <i data-lucide="globe"></i>
+                            <span>Browser</span>
+                        </a>
+
+                        <div class="dropdown-divider"></div>
+
+                        <a href="/friends/" class="app-dropdown-item">
+                            <i data-lucide="users"></i>
+                            <span>Friends</span>
+                        </a>
+
+                        <a href="/settings/" class="app-dropdown-item">
+                            <i data-lucide="settings"></i>
+                            <span>Settings</span>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="header-right">
+
+                <div class="header-status">
+                    <span class="status-indicator"></span>
+                    <span>Connected</span>
+                </div>
+
+                <button class="header-icon-button" aria-label="Notifications">
+                    <i data-lucide="bell"></i>
+                </button>
+
+            </div>
+
+        </header>
+
+        <!-- USER PANEL -->
+         <div class="user-panel">
+
+    <button
+        class="user-avatar"
+        id="userAvatar"
+        type="button"
+        title="Change profile picture"
+        aria-label="Change profile picture"
+    >
+        ?
+    </button>
+
+    <div class="user-details">
+        <strong id="currentUsername">Loading...</strong>
+        <span>Online</span>
+    </div>
+
+    <div class="user-actions">
+
+        <a
+            href="/settings/"
+            class="subtle-icon-button"
+            title="Settings"
+            aria-label="Settings"
+        >
+            <i data-lucide="settings"></i>
+        </a>
+
+        <button
+            class="subtle-icon-button"
+            id="logoutButton"
+            type="button"
+            title="Log out"
+            aria-label="Log out"
+        >
+            <i data-lucide="log-out"></i>
+        </button>
+
+    </div>
+
+</div>
+
+        <!-- MAIN APPLICATION -->
+
+        <div class="app-body">
+
+            <!-- SERVER SIDEBAR -->
+
+            <aside class="server-sidebar">
+
+                <button class="server-icon selected" title="Durr Home">
+                    <img src="/images/durr.png" alt="Durr">
+                </button>
+
+                <div class="server-divider"></div>
+
+                <div class="server-list" id="serverList">
+
+                    <button class="server-icon" title="Example Community">
+                        <span>EC</span>
+                    </button>
+
+                </div>
+
+                <button class="server-icon add-server" id="addServerButton" title="Add a server">
+                    <i data-lucide="plus"></i>
+                </button>
+
+                <button class="server-icon explore-server" title="Explore communities">
+                    <i data-lucide="compass"></i>
+                </button>
+
+            </aside>
+
+
+            <!-- CHANNEL SIDEBAR -->
+
+            <aside class="channel-sidebar">
+
+                <div class="workspace-header">
+                    <div>
+                        <span class="workspace-label">YOUR SPACE</span>
+                        <h2>Durr</h2>
+                    </div>
+
+                    <button class="subtle-icon-button" aria-label="Workspace options">
+                        <i data-lucide="chevron-down"></i>
+                    </button>
+                </div>
+
+
+                <!-- GLOBAL CHAT -->
+
+                <div class="channel-section">
+
+                    <div class="section-title">
+                        <span>GLOBAL</span>
+                    </div>
+
+                    <button class="channel-item selected" id="mainChatChannel" data-channel="main-chat">
+                        <i data-lucide="hash"></i>
+                        <span>main-chat</span>
+                    </button>
+
+                </div>
+
+
+
+
+                <!-- USER PANEL -->
+
+                
+<div class="avatar-modal hidden" id="avatarModal">
+
+    <div class="avatar-modal-backdrop" id="avatarModalBackdrop"></div>
+
+    <section
+        class="avatar-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="avatarModalTitle"
+    >
+
+        <button
+            class="avatar-modal-close"
+            id="avatarCloseButton"
+            type="button"
+            aria-label="Close"
+        >
+            <i data-lucide="x"></i>
+        </button>
+
+        <div class="avatar-modal-heading">
+            <h2 id="avatarModalTitle">Change profile picture</h2>
+            <p>Choose an image and adjust how it appears.</p>
+        </div>
+
+        <input
+            type="file"
+            id="avatarFileInput"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+        >
+
+        <div class="avatar-crop-area" id="avatarCropArea">
+
+            <canvas
+                id="avatarCropCanvas"
+                width="256"
+                height="256"
+            ></canvas>
+
+            <div class="avatar-crop-placeholder" id="avatarCropPlaceholder">
+                <i data-lucide="image-plus"></i>
+                <span>Select an image to get started</span>
+            </div>
+
+        </div>
+
+        <label class="avatar-zoom-label" for="avatarZoom">
+            Zoom
+        </label>
+
+        <input
+            type="range"
+            id="avatarZoom"
+            min="1"
+            max="3"
+            step="0.01"
+            value="1"
+            disabled
+        >
+
+        <p class="avatar-modal-error" id="avatarError" role="alert"></p>
+
+        <div class="avatar-modal-actions">
+
+            <button
+                class="avatar-secondary-button"
+                id="avatarRemoveButton"
+                type="button"
+            >
+                Remove picture
+            </button>
+
+            <div class="avatar-modal-right-actions">
+
+                <button
+                    class="avatar-secondary-button"
+                    id="avatarCancelButton"
+                    type="button"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    class="avatar-save-button"
+                    id="avatarSaveButton"
+                    type="button"
+                    disabled
+                >
+                    Save picture
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+            </aside>
+
+
+            <!-- CHAT AREA -->
+
+            <main class="chat-main">
+
+                <!-- CHAT HEADER -->
+
+                <header class="chat-header">
+
+                    <div class="chat-heading">
+
+                        <i data-lucide="hash"></i>
+
+                        <h1 id="currentChannelName">main-chat</h1>
+
+                        <div class="heading-divider"></div>
+
+                        <p>Everyone starts somewhere.</p>
+
+                    </div>
+
+                    <div class="chat-header-actions">
+
+                        <button class="header-icon-button" aria-label="Pinned messages">
+                            <i data-lucide="pin"></i>
+                        </button>
+
+                        <button class="header-icon-button" aria-label="Search messages">
+                            <i data-lucide="search"></i>
+                        </button>
+
+                        <button class="header-icon-button" aria-label="Toggle member list">
+                            <i data-lucide="users"></i>
+                        </button>
+
+                    </div>
+
+                </header>
+
+
+                <!-- MESSAGES -->
+
+                <section class="chat-content" id="chatContent">
+
+                    <div class="chat-welcome">
+
+                        <div class="welcome-icon">
+                            <i data-lucide="hash"></i>
+                        </div>
+
+                        <h2>Welcome to #main-chat</h2>
+
+                        <p>
+                            This is the beginning of the conversation.
+                            Everyone on Durr can hang out here.
+                        </p>
+
+                    </div>
+
+
+                    <div class="message-list" id="messageList">
+
+                        <!-- Messages will be loaded here by chat.js -->
+
+                    </div>
+
+                </section>
+
+
+                <!-- MESSAGE COMPOSER -->
+
+                <footer class="chat-composer-container">
+
+                    <form class="chat-composer" id="messageForm">
+
+                        <button type="button" class="composer-icon-button" aria-label="Add attachment">
+                            <i data-lucide="plus"></i>
+                        </button>
+
+                        <input
+                            type="text"
+                            id="messageInput"
+                            name="message"
+                            placeholder="Message #main-chat"
+                            autocomplete="off"
+                            maxlength="2000"
+                        >
+
+                        <div class="composer-actions">
+
+                            <button type="button" class="composer-icon-button" aria-label="Emoji">
+                                <i data-lucide="smile"></i>
+                            </button>
+
+                            <button type="submit" class="send-button" id="sendMessageButton" aria-label="Send message">
+                                <i data-lucide="send"></i>
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                    <p class="composer-disclaimer">
+                        You're chatting on Durr.
+                    </p>
+
+                </footer>
+
+            </main>
+
+        </div>
+
+    </div>
+
+
+    <script>
+    lucide.createIcons();
+
+    const menuButton = document.getElementById("appMenuButton");
+    const dropdown = document.getElementById("appDropdown");
+
+    if (menuButton && dropdown) {
+        menuButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+
+            const isOpen = dropdown.classList.toggle("open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(isOpen)
+            );
+        });
+
+        document.addEventListener("click", () => {
+            dropdown.classList.remove("open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                "false"
+            );
+        });
+    }
+</script>
+
+
+<div class="avatar-modal hidden" id="avatarModal">
+
+    <div class="avatar-modal-backdrop" id="avatarModalBackdrop"></div>
+
+    <section
+        class="avatar-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="avatarModalTitle"
+    >
+
+        <button
+            class="avatar-modal-close"
+            id="avatarCloseButton"
+            type="button"
+            aria-label="Close"
+        >
+            <i data-lucide="x"></i>
+        </button>
+
+        <div class="avatar-modal-heading">
+            <h2 id="avatarModalTitle">Change profile picture</h2>
+            <p>Choose an image and adjust how it appears.</p>
+        </div>
+
+        <input
+            type="file"
+            id="avatarFileInput"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+        >
+
+        <div class="avatar-crop-area" id="avatarCropArea">
+
+            <canvas
+                id="avatarCropCanvas"
+                width="256"
+                height="256"
+            ></canvas>
+
+            <div class="avatar-crop-placeholder" id="avatarCropPlaceholder">
+                <i data-lucide="image-plus"></i>
+                <span>Select an image to get started</span>
+            </div>
+
+        </div>
+
+        <label class="avatar-zoom-label" for="avatarZoom">
+            Zoom
+        </label>
+
+        <input
+            type="range"
+            id="avatarZoom"
+            min="1"
+            max="3"
+            step="0.01"
+            value="1"
+            disabled
+        >
+
+        <p class="avatar-modal-error" id="avatarError" role="alert"></p>
+
+        <div class="avatar-modal-actions">
+
+            <button
+                class="avatar-secondary-button"
+                id="avatarRemoveButton"
+                type="button"
+            >
+                Remove picture
+            </button>
+
+            <div class="avatar-modal-right-actions">
+
+                <button
+                    class="avatar-secondary-button"
+                    id="avatarCancelButton"
+                    type="button"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    class="avatar-save-button"
+                    id="avatarSaveButton"
+                    type="button"
+                    disabled
+                >
+                    Save picture
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+</body>
+</html>

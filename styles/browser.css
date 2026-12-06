@@ -1,0 +1,6 @@
+.browser-bar {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #1f2937;
+}
