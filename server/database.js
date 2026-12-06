@@ -66,7 +66,9 @@ db.ready = (async () => {
             username TEXT NOT NULL,
             password_hash TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            avatar_data BYTEA
+            avatar_data BYTEA,
+            is_mod BOOLEAN DEFAULT FALSE,
+            is_banned BOOLEAN DEFAULT FALSE
         )
     `);
 
@@ -88,6 +90,17 @@ db.ready = (async () => {
     await pool.query(`
         ALTER TABLE messages
         ADD COLUMN IF NOT EXISTS reply_to_id BIGINT
+    `);
+
+    // Moderation columns for existing tables
+    await pool.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS is_mod BOOLEAN DEFAULT FALSE
+    `);
+
+    await pool.query(`
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE
     `);
 
     await pool.query(`

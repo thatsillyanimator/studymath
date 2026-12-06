@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,10 +13,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/styles/avatar.css">
+    <link rel="stylesheet" href="/styles/admin-panel.css?v=2">
 
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script src="/scripts/chat.js" defer></script>
+    <script src="/scripts/admin-panel.js?v=2" defer></script>
 </head>
 
 <body>
@@ -421,6 +422,118 @@
                 </footer>
 
             </main>
+
+
+            <!-- ADMIN DOCK (hidden for everyone except the admin account) -->
+
+            <aside class="admin-dock" id="adminDock" aria-label="Admin panel" hidden>
+
+                <button
+                    class="admin-dock-rail"
+                    id="adminDockExpand"
+                    type="button"
+                    title="Open admin panel"
+                    aria-label="Open admin panel"
+                >
+                    <i data-lucide="shield-check"></i>
+                </button>
+
+                <div class="admin-dock-panel">
+
+                    <header class="admin-dock-header">
+
+                        <div class="admin-dock-title">
+                            <i data-lucide="shield-check"></i>
+
+                            <div>
+                                <span>ADMIN</span>
+                                <h2>Moderation</h2>
+                            </div>
+                        </div>
+
+                        <div class="admin-dock-header-actions">
+
+                            <button
+                                class="admin-dock-icon-button"
+                                id="adminDockRefresh"
+                                type="button"
+                                title="Refresh"
+                                aria-label="Refresh admin panel"
+                            >
+                                <i data-lucide="refresh-cw"></i>
+                            </button>
+
+                            <button
+                                class="admin-dock-icon-button"
+                                id="adminDockCollapse"
+                                type="button"
+                                title="Collapse panel"
+                                aria-label="Collapse admin panel"
+                            >
+                                <i data-lucide="chevron-right"></i>
+                            </button>
+
+                        </div>
+
+                    </header>
+
+                    <section class="admin-dock-stats">
+
+                        <div class="admin-dock-stat">
+                            <span>ACCOUNTS</span>
+                            <strong id="adminDockUsers">—</strong>
+                        </div>
+
+                        <div class="admin-dock-stat">
+                            <span>MESSAGES</span>
+                            <strong id="adminDockMessages">—</strong>
+                        </div>
+
+                    </section>
+
+                    <p class="admin-dock-notice" id="adminDockNotice" role="status"></p>
+
+                    <div class="admin-dock-tabs" role="tablist">
+
+                        <button
+                            class="admin-dock-tab active"
+                            type="button"
+                            role="tab"
+                            data-admin-tab="messages"
+                        >
+                            Messages
+                        </button>
+
+                        <button
+                            class="admin-dock-tab"
+                            type="button"
+                            role="tab"
+                            data-admin-tab="members"
+                        >
+                            Members
+                        </button>
+
+                    </div>
+
+                    <div class="admin-dock-body">
+
+                        <ul class="admin-dock-list" id="adminDockMessageList">
+                            <li class="admin-dock-empty">Loading messages...</li>
+                        </ul>
+
+                        <ul class="admin-dock-list" id="adminDockMemberList" hidden>
+                            <li class="admin-dock-empty">Loading members...</li>
+                        </ul>
+
+                    </div>
+
+                    <footer class="admin-dock-footer">
+                        Owner account #1 · Live
+                    </footer>
+
+                </div>
+
+            </aside>
 
         </div>
 

@@ -1,0 +1,317 @@
+.admin-dock {
+  position: fixed;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 320px;
+  background: #1e1f26;
+  border-left: 1px solid #3a3b45;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+}
+.admin-dock.open {
+  transform: translateX(0);
+}
+.admin-dock[hidden] {
+  display: none;
+}
+.admin-dock-rail {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #8996f5;
+  color: white;
+  border: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 999;
+  box-shadow: 0 4px 15px rgba(137, 150, 245, 0.4);
+  transition: transform 0.2s;
+}
+.admin-dock-rail:hover {
+  transform: scale(1.1);
+}
+.admin-dock-rail svg {
+  width: 22px;
+  height: 22px;
+}
+.admin-dock-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.admin-dock-header {
+  padding: 20px;
+  border-bottom: 1px solid #3a3b45;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.admin-dock-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-dock-title svg {
+  width: 24px;
+  height: 24px;
+  color: #8996f5;
+}
+.admin-dock-title span {
+  display: block;
+  font-size: 10px;
+  color: #8996f5;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.admin-dock-title h2 {
+  font-size: 16px;
+  margin: 0;
+  color: white;
+}
+.admin-dock-header-actions {
+  display: flex;
+  gap: 8px;
+}
+.admin-dock-icon-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #2b2c37;
+  border: 1px solid #3a3b45;
+  color: #a8aab8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.admin-dock-icon-button:hover {
+  background: #3b3d4b;
+  color: white;
+}
+.admin-dock-icon-button svg {
+  width: 16px;
+  height: 16px;
+}
+.admin-dock-stats {
+  display: flex;
+  gap: 15px;
+  padding: 15px 20px;
+  border-bottom: 1px solid #3a3b45;
+}
+.admin-dock-stat {
+  flex: 1;
+  background: #2b2c37;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+.admin-dock-stat span {
+  display: block;
+  font-size: 9px;
+  color: #777989;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+.admin-dock-stat strong {
+  font-size: 20px;
+  color: white;
+}
+.admin-dock-notice {
+  margin: 10px 20px 0;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  text-align: center;
+  min-height: 18px;
+}
+.admin-dock-notice.success {
+  background: #72d6a420;
+  color: #72d6a4;
+  border: 1px solid #72d6a440;
+}
+.admin-dock-notice:not(.success) {
+  background: #e78b8b20;
+  color: #e78b8b;
+  border: 1px solid #e78b8b40;
+}
+.admin-dock-tabs {
+  display: flex;
+  padding: 15px 20px 0;
+  gap: 10px;
+}
+.admin-dock-tab {
+  flex: 1;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #777989;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.admin-dock-tab.active {
+  color: #8996f5;
+  border-bottom-color: #8996f5;
+}
+.admin-dock-tab:hover {
+  color: white;
+}
+.admin-dock-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 15px 20px;
+}
+.admin-dock-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.admin-dock-list[hidden] {
+  display: none;
+}
+.admin-dock-empty {
+  text-align: center;
+  color: #777989;
+  font-size: 12px;
+  padding: 30px 0;
+}
+.admin-dock-message-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: #2b2c37;
+  border-radius: 10px;
+  border: 1px solid #3a3b45;
+}
+.admin-dock-message-content strong {
+  display: block;
+  font-size: 11px;
+  color: #8996f5;
+  margin-bottom: 4px;
+}
+.admin-dock-message-content p {
+  margin: 0;
+  font-size: 12px;
+  color: #d5d6df;
+  line-height: 1.4;
+  word-break: break-word;
+}
+.admin-dock-member-item {
+  padding: 12px;
+  background: #2b2c37;
+  border-radius: 10px;
+  border: 1px solid #3a3b45;
+}
+.admin-dock-member-info {
+  margin-bottom: 10px;
+}
+.admin-dock-member-info strong {
+  font-size: 13px;
+  color: white;
+}
+.admin-dock-badges {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.badge {
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.badge.mod {
+  background: #8996f520;
+  color: #8996f5;
+}
+.badge.banned {
+  background: #e78b8b20;
+  color: #e78b8b;
+}
+.admin-dock-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-dock-action-btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: none;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+  color: white;
+}
+.admin-dock-action-btn.delete {
+  background: #e78b8b20;
+  color: #e78b8b;
+}
+.admin-dock-action-btn.delete:hover {
+  background: #e78b8b;
+  color: white;
+}
+.admin-dock-action-btn.kick {
+  background: #faa61a20;
+  color: #faa61a;
+}
+.admin-dock-action-btn.kick:hover {
+  background: #faa61a;
+  color: white;
+}
+.admin-dock-action-btn.ban {
+  background: #e78b8b20;
+  color: #e78b8b;
+}
+.admin-dock-action-btn.ban:hover {
+  background: #e78b8b;
+  color: white;
+}
+.admin-dock-action-btn.unban {
+  background: #72d6a420;
+  color: #72d6a4;
+}
+.admin-dock-action-btn.unban:hover {
+  background: #72d6a4;
+  color: white;
+}
+.admin-dock-action-btn.mod {
+  background: #8996f520;
+  color: #8996f5;
+}
+.admin-dock-action-btn.mod:hover {
+  background: #8996f5;
+  color: white;
+}
+.admin-dock-action-btn.unmod {
+  background: #77798920;
+  color: #a8aab8;
+}
+.admin-dock-action-btn.unmod:hover {
+  background: #777989;
+  color: white;
+}
+.admin-dock-footer {
+  padding: 15px 20px;
+  border-top: 1px solid #3a3b45;
+  text-align: center;
+  font-size: 10px;
+  color: #777989;
+}

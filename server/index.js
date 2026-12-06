@@ -1,4 +1,3 @@
-
 "use strict";
 
 const path = require("path");
@@ -23,6 +22,7 @@ const { Server } = require("socket.io");
 const db = require("./database");
 const configureSockets = require("./socket");
 const registerProfileAvatarRoutes = require("./profile-avatar");
+const registerModerationRoutes = require("./moderation"); // NEW
 
 // ==========================================
 // CONFIGURATION
@@ -124,7 +124,6 @@ app.use(sessionMiddleware);
 
 registerProfileAvatarRoutes(app);
 
-// Share the same login session with Socket.IO.
 io.engine.use(sessionMiddleware);
 
 // ==========================================
@@ -157,7 +156,6 @@ function requireAdminApi(req, res, next) {
     next();
 }
 
-// Reload the session from SQLite before protecting a page.
 function requirePageAuth(req, res, next) {
     if (!req.session || !req.sessionID) {
         console.log("[Durr Auth] No session found:", req.originalUrl);
@@ -345,7 +343,7 @@ app.post("/api/auth/login", async (req, res) => {
         }
 
         const user = await dbGet(
-            `SELECT id, username, password_hash
+            `SELECT id, username, password_hash, is_banned
              FROM users
              WHERE LOWER(username) = LOWER(?)`,
             [username]
@@ -354,6 +352,12 @@ app.post("/api/auth/login", async (req, res) => {
         if (!user) {
             return res.status(401).json({
                 message: "Incorrect username or password."
+            });
+        }
+
+        if (user.is_banned) {
+            return res.status(403).json({
+                message: "This account has been banned."
             });
         }
 
@@ -664,6 +668,12 @@ app.delete("/api/admin/messages/:id", requireAdminApi, async (req, res) => {
         });
     }
 });
+
+// ==========================================
+// MODERATION ROUTES
+// ==========================================
+
+registerModerationRoutes(app, io, requireLogin, ADMIN_USER_ID);
 
 // ==========================================
 // PAGE ROUTES
