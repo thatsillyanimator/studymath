@@ -68,7 +68,8 @@ db.ready = (async () => {
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             avatar_data BYTEA,
             is_mod BOOLEAN DEFAULT FALSE,
-            is_banned BOOLEAN DEFAULT FALSE
+            is_banned BOOLEAN DEFAULT FALSE,
+            display_name TEXT
         )
     `);
 
@@ -82,26 +83,13 @@ db.ready = (async () => {
         )
     `);
 
-    await pool.query(`
-        ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS avatar_data BYTEA
-    `);
-
-    await pool.query(`
-        ALTER TABLE messages
-        ADD COLUMN IF NOT EXISTS reply_to_id BIGINT
-    `);
-
-    // Moderation columns for existing tables
-    await pool.query(`
-        ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS is_mod BOOLEAN DEFAULT FALSE
-    `);
-
-    await pool.query(`
-        ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE
-    `);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA`);
+    await pool.query(`ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_id BIGINT`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_mod BOOLEAN DEFAULT FALSE`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE`);
+    
+    // NEW: Display name column
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT`);
 
     await pool.query(`
         CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique

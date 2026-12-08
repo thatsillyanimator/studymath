@@ -123,7 +123,7 @@ module.exports = function registerModerationRoutes(app, io, requireLogin, ADMIN_
 
                 const sockets = await io.fetchSockets();
                 for (const socket of sockets) {
-                    // FIXED: Use socket.data.user.id (set by socket.js auth middleware)
+                    // FIXED: Use socket.data.user.id instead of handshake.session
                     if (socket.data.user && String(socket.data.user.id) === String(targetId)) {
                         socket.emit("moderation:removed");
                         setTimeout(() => {

@@ -343,7 +343,7 @@ app.post("/api/auth/login", async (req, res) => {
         }
 
         const user = await dbGet(
-            `SELECT id, username, password_hash, is_banned
+            `SELECT id, username, password_hash, is_banned, display_name
              FROM users
              WHERE LOWER(username) = LOWER(?)`,
             [username]
@@ -372,17 +372,6 @@ app.post("/api/auth/login", async (req, res) => {
             });
         }
 
-        // Clear any stale cookie from a previous kick/ban so
-        // regenerate() doesn't choke on a missing session row.
-        res.clearCookie("durr.sid", {
-            httpOnly: true,
-            sameSite: "lax",
-            secure: isProduction
-        });
-
-        // regenerate() already destroys the old session internally.
-        // Do NOT wrap it in req.session.destroy() — that makes
-        // req.session briefly undefined and crashes with connect-pg-simple.
         req.session.regenerate((error) => {
             if (error) {
                 console.error("Login session error:", error);
@@ -410,7 +399,8 @@ app.post("/api/auth/login", async (req, res) => {
                     message: "Successfully logged in.",
                     user: {
                         id: user.id,
-                        username: user.username
+                        username: user.username,
+                        displayName: user.display_name
                     }
                 });
             });
@@ -530,6 +520,42 @@ app.post("/api/auth/change-password", requireLogin, async (req, res) => {
 });
 
 // ==========================================
+// UPDATE DISPLAY NAME
+// ==========================================
+
+app.post("/api/settings/display-name", requireLogin, async (req, res) => {
+    try {
+        const displayName =
+            typeof req.body?.displayName === "string"
+                ? req.body.displayName.trim()
+                : "";
+
+        if (displayName.length > 30) {
+            return res.status(400).json({
+                message: "Display name must be 30 characters or less."
+            });
+        }
+
+        await dbRun(
+            "UPDATE users SET display_name = ? WHERE id = ?",
+            [displayName || null, req.session.userId]
+        );
+
+        return res.json({
+            message: "Display name updated.",
+            displayName: displayName || null
+        });
+
+    } catch (error) {
+        console.error("Display name update error:", error);
+
+        return res.status(500).json({
+            message: "Couldn't update your display name."
+        });
+    }
+});
+
+// ==========================================
 // CURRENT USER
 // ==========================================
 
@@ -544,7 +570,7 @@ app.get("/api/me", async (req, res) => {
         }
 
         const user = await dbGet(
-            "SELECT id, username FROM users WHERE id = ?",
+            "SELECT id, username, display_name FROM users WHERE id = ?",
             [req.session.userId]
         );
 
@@ -558,7 +584,11 @@ app.get("/api/me", async (req, res) => {
 
         return res.json({
             authenticated: true,
-            user,
+            user: {
+                id: user.id,
+                username: user.username,
+                displayName: user.display_name
+            },
             isAdmin: Number(user.id) === ADMIN_USER_ID
         });
 
