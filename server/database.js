@@ -69,7 +69,7 @@ db.ready = (async () => {
             avatar_data BYTEA,
             is_mod BOOLEAN DEFAULT FALSE,
             is_banned BOOLEAN DEFAULT FALSE,
-            display_name TEXT
+            bio TEXT DEFAULT ''
         )
     `);
 
@@ -83,13 +83,20 @@ db.ready = (async () => {
         )
     `);
 
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS friends (
+            user_id BIGINT NOT NULL,
+            friend_id BIGINT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id, friend_id)
+        )
+    `);
+
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_data BYTEA`);
     await pool.query(`ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_id BIGINT`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_mod BOOLEAN DEFAULT FALSE`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE`);
-    
-    // NEW: Display name column
-    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT ''`);
 
     await pool.query(`
         CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique

@@ -75,7 +75,6 @@ function dbRun(sql, params = []) {
     return new Promise((resolve, reject) => {
         db.run(sql, params, function (error) {
             if (error) return reject(error);
-
             resolve({
                 lastID: this.lastID,
                 changes: this.changes
@@ -343,7 +342,7 @@ app.post("/api/auth/login", async (req, res) => {
         }
 
         const user = await dbGet(
-            `SELECT id, username, password_hash, is_banned, display_name
+            `SELECT id, username, password_hash, is_banned
              FROM users
              WHERE LOWER(username) = LOWER(?)`,
             [username]
@@ -399,8 +398,7 @@ app.post("/api/auth/login", async (req, res) => {
                     message: "Successfully logged in.",
                     user: {
                         id: user.id,
-                        username: user.username,
-                        displayName: user.display_name
+                        username: user.username
                     }
                 });
             });
@@ -520,42 +518,6 @@ app.post("/api/auth/change-password", requireLogin, async (req, res) => {
 });
 
 // ==========================================
-// UPDATE DISPLAY NAME
-// ==========================================
-
-app.post("/api/settings/display-name", requireLogin, async (req, res) => {
-    try {
-        const displayName =
-            typeof req.body?.displayName === "string"
-                ? req.body.displayName.trim()
-                : "";
-
-        if (displayName.length > 30) {
-            return res.status(400).json({
-                message: "Display name must be 30 characters or less."
-            });
-        }
-
-        await dbRun(
-            "UPDATE users SET display_name = ? WHERE id = ?",
-            [displayName || null, req.session.userId]
-        );
-
-        return res.json({
-            message: "Display name updated.",
-            displayName: displayName || null
-        });
-
-    } catch (error) {
-        console.error("Display name update error:", error);
-
-        return res.status(500).json({
-            message: "Couldn't update your display name."
-        });
-    }
-});
-
-// ==========================================
 // CURRENT USER
 // ==========================================
 
@@ -570,7 +532,7 @@ app.get("/api/me", async (req, res) => {
         }
 
         const user = await dbGet(
-            "SELECT id, username, display_name FROM users WHERE id = ?",
+            "SELECT id, username, display_name, bio FROM users WHERE id = ?",
             [req.session.userId]
         );
 
@@ -587,7 +549,8 @@ app.get("/api/me", async (req, res) => {
             user: {
                 id: user.id,
                 username: user.username,
-                displayName: user.display_name
+                displayName: user.display_name,
+                bio: user.bio || ""
             },
             isAdmin: Number(user.id) === ADMIN_USER_ID
         });
@@ -598,6 +561,159 @@ app.get("/api/me", async (req, res) => {
         return res.status(500).json({
             message: "Couldn't retrieve your account."
         });
+    }
+});
+
+// ==========================================
+// USER PROFILE (for popup)
+// ==========================================
+
+app.get("/api/users/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        if (!Number.isSafeInteger(targetId) || targetId < 1) {
+            return res.status(400).json({ message: "Invalid user ID." });
+        }
+
+        const user = await dbGet(
+            "SELECT id, username, display_name, bio, created_at FROM users WHERE id = ?",
+            [targetId]
+        );
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found." });
+        }
+
+        const messageCountRow = await dbGet(
+            "SELECT COUNT(*) AS total FROM messages WHERE author = ?",
+            [user.username]
+        );
+
+        const selfId = req.session.userId;
+        const isSelf = Number(selfId) === targetId;
+
+        let isFriend = false;
+        if (!isSelf) {
+            const friendRow = await dbGet(
+                "SELECT 1 FROM friends WHERE user_id = ? AND friend_id = ?",
+                [selfId, targetId]
+            );
+            isFriend = Boolean(friendRow);
+        }
+
+        return res.json({
+            user: {
+                id: user.id,
+                username: user.username,
+                displayName: user.display_name || user.username,
+                bio: user.bio || "",
+                createdAt: user.created_at,
+                messageCount: Number(messageCountRow?.total || 0),
+                isSelf,
+                isFriend
+            }
+        });
+
+    } catch (error) {
+        console.error("User profile error:", error);
+        return res.status(500).json({ message: "Couldn't load user profile." });
+    }
+});
+
+// ==========================================
+// UPDATE PROFILE (bio + display name)
+// ==========================================
+
+app.post("/api/settings/profile", requireLogin, async (req, res) => {
+    try {
+        const displayName =
+            typeof req.body?.displayName === "string"
+                ? req.body.displayName.trim()
+                : "";
+        const bio =
+            typeof req.body?.bio === "string"
+                ? req.body.bio.trim()
+                : "";
+
+        if (displayName.length > 30) {
+            return res.status(400).json({
+                message: "Display name must be 30 characters or less."
+            });
+        }
+
+        if (bio.length > 300) {
+            return res.status(400).json({
+                message: "Bio must be 300 characters or less."
+            });
+        }
+
+        await dbRun(
+            "UPDATE users SET display_name = ?, bio = ? WHERE id = ?",
+            [displayName || null, bio, req.session.userId]
+        );
+
+        return res.json({
+            message: "Profile updated.",
+            displayName: displayName || null,
+            bio
+        });
+
+    } catch (error) {
+        console.error("Profile update error:", error);
+        return res.status(500).json({ message: "Couldn't update profile." });
+    }
+});
+
+// ==========================================
+// FRIENDS
+// ==========================================
+
+app.post("/api/friends/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        const selfId = req.session.userId;
+
+        if (!Number.isSafeInteger(targetId) || targetId < 1) {
+            return res.status(400).json({ message: "Invalid user ID." });
+        }
+
+        if (selfId === targetId) {
+            return res.status(400).json({ message: "You can't add yourself." });
+        }
+
+        const targetUser = await dbGet(
+            "SELECT id FROM users WHERE id = ?",
+            [targetId]
+        );
+
+        if (!targetUser) {
+            return res.status(404).json({ message: "User not found." });
+        }
+
+        const existing = await dbGet(
+            "SELECT 1 FROM friends WHERE user_id = ? AND friend_id = ?",
+            [selfId, targetId]
+        );
+
+        if (existing) {
+            // Remove friend (toggle)
+            await dbRun(
+                "DELETE FROM friends WHERE user_id = ? AND friend_id = ?",
+                [selfId, targetId]
+            );
+            return res.json({ message: "Friend removed.", isFriend: false });
+        }
+
+        await dbRun(
+            "INSERT INTO friends (user_id, friend_id) VALUES (?, ?)",
+            [selfId, targetId]
+        );
+
+        return res.json({ message: "Friend added.", isFriend: true });
+
+    } catch (error) {
+        console.error("Friend action error:", error);
+        return res.status(500).json({ message: "Couldn't update friends." });
     }
 });
 

@@ -3,12 +3,28 @@
 const db = require("./database");
 
 function getAvatarUrl(userId) {
-    return userId
-        ? `/api/profile/avatar/${userId}`
-        : null;
+    return userId ? `/api/profile/avatar/${userId}` : null;
 }
 
 function configureSockets(io) {
+    // Track online users (must be inside configureSockets so io is in scope)
+    const onlineUsers = new Map();
+
+    function broadcastOnlineUsers() {
+        // Deduplicate by user ID so the same user with multiple tabs only appears once
+        const uniqueUsers = new Map();
+        for (const user of onlineUsers.values()) {
+            uniqueUsers.set(user.id, user);
+        }
+        const users = Array.from(uniqueUsers.values()).map(user => ({
+            id: user.id,
+            username: user.username,
+            displayName: user.displayName,
+            avatarUrl: getAvatarUrl(user.id)
+        }));
+        io.emit("chat:online-users", users);
+    }
+
     // ==========================================
     // AUTHENTICATION
     // ==========================================
@@ -45,6 +61,10 @@ function configureSockets(io) {
     io.on("connection", (socket) => {
         const user = socket.data.user;
         console.log(`${user.username} connected to Durr.`);
+
+        // Add to online users and broadcast
+        onlineUsers.set(socket.id, user);
+        broadcastOnlineUsers();
 
         // ==========================================
         // LOAD MESSAGE HISTORY
@@ -219,6 +239,8 @@ function configureSockets(io) {
         // ==========================================
         socket.on("disconnect", () => {
             console.log(`${user.username} disconnected from Durr.`);
+            onlineUsers.delete(socket.id);
+            broadcastOnlineUsers();
         });
     });
 }
