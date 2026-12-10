@@ -121,7 +121,7 @@ const sessionMiddleware = session({
 
 app.use(sessionMiddleware);
 
-registerProfileAvatarRoutes(app);
+registerProfileAvatarRoutes(app, io);
 
 io.engine.use(sessionMiddleware);
 
@@ -179,13 +179,6 @@ function requirePageAuth(req, res, next) {
 
             return res.redirect("/");
         }
-
-        console.log(
-            "[Durr Auth] Authenticated user:",
-            req.session.userId,
-            "Route:",
-            req.originalUrl
-        );
 
         next();
     });
@@ -565,6 +558,251 @@ app.get("/api/me", async (req, res) => {
 });
 
 // ==========================================
+// FRIEND REQUESTS & DM ROUTES
+// ==========================================
+
+// Get friends list (accepted only)
+app.get("/api/friends/list", requireLogin, async (req, res) => {
+    try {
+        const selfId = req.session.userId;
+        const friends = await dbAll(
+            `SELECT u.id, u.username, u.display_name 
+             FROM friend_requests fr
+             JOIN users u ON (fr.requester_id = u.id OR fr.addressee_id = u.id) AND u.id != $1
+             WHERE (fr.requester_id = $1 OR fr.addressee_id = $1) AND fr.status = 'accepted'`,
+            [selfId]
+        );
+        res.json({ friends });
+    } catch (error) {
+        console.error("Friends list error:", error);
+        res.status(500).json({ message: "Couldn't load friends." });
+    }
+});
+
+// Get incoming friend requests
+app.get("/api/friends/requests", requireLogin, async (req, res) => {
+    try {
+        const selfId = req.session.userId;
+        const requests = await dbAll(
+            `SELECT u.id, u.username, u.display_name 
+             FROM friend_requests fr
+             JOIN users u ON fr.requester_id = u.id
+             WHERE fr.addressee_id = $1 AND fr.status = 'pending'`,
+            [selfId]
+        );
+        res.json({ requests });
+    } catch (error) {
+        console.error("Friend requests error:", error);
+        res.status(500).json({ message: "Couldn't load requests." });
+    }
+});
+
+// Get outgoing friend requests
+app.get("/api/friends/sent", requireLogin, async (req, res) => {
+    try {
+        const selfId = req.session.userId;
+        const requests = await dbAll(
+            `SELECT u.id, u.username, u.display_name 
+             FROM friend_requests fr
+             JOIN users u ON fr.addressee_id = u.id
+             WHERE fr.requester_id = $1 AND fr.status = 'pending'`,
+            [selfId]
+        );
+        res.json({ requests });
+    } catch (error) {
+        console.error("Sent requests error:", error);
+        res.status(500).json({ message: "Couldn't load sent requests." });
+    }
+});
+
+// Send a friend request
+app.post("/api/friends/request/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        const selfId = req.session.userId;
+
+        if (!Number.isSafeInteger(targetId) || targetId < 1) {
+            return res.status(400).json({ message: "Invalid user ID." });
+        }
+        if (selfId === targetId) {
+            return res.status(400).json({ message: "You can't add yourself." });
+        }
+
+        const existing = await dbGet(
+            `SELECT status, requester_id FROM friend_requests 
+             WHERE (requester_id = $1 AND addressee_id = $2) 
+                OR (requester_id = $2 AND addressee_id = $1)`,
+            [selfId, targetId]
+        );
+
+        if (existing) {
+            if (existing.status === 'accepted') return res.status(400).json({ message: "Already friends." });
+            if (existing.requester_id === selfId) return res.status(400).json({ message: "Request already sent." });
+            // If existing.requester_id === targetId, they sent me a request, I should accept it instead.
+        }
+
+        await dbRun(
+            "INSERT INTO friend_requests (requester_id, addressee_id, status) VALUES ($1, $2, 'pending')",
+            [selfId, targetId]
+        );
+        res.json({ message: "Request sent." });
+    } catch (error) {
+        console.error("Send request error:", error);
+        res.status(500).json({ message: "Couldn't send request." });
+    }
+});
+
+// Accept a friend request
+app.post("/api/friends/accept/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id); // requester_id
+        const selfId = req.session.userId;
+
+        const reqRow = await dbGet(
+            "SELECT id FROM friend_requests WHERE requester_id = $1 AND addressee_id = $2 AND status = 'pending'",
+            [targetId, selfId]
+        );
+        if (!reqRow) return res.status(404).json({ message: "No pending request." });
+
+        await dbRun("UPDATE friend_requests SET status = 'accepted' WHERE id = $1", [reqRow.id]);
+        res.json({ message: "Friend added." });
+    } catch (error) {
+        console.error("Accept request error:", error);
+        res.status(500).json({ message: "Couldn't accept request." });
+    }
+});
+
+// Reject or Cancel a friend request
+app.post("/api/friends/reject/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        const selfId = req.session.userId;
+
+        await dbRun(
+            "DELETE FROM friend_requests WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)",
+            [selfId, targetId]
+        );
+        res.json({ message: "Request removed." });
+    } catch (error) {
+        console.error("Reject request error:", error);
+        res.status(500).json({ message: "Couldn't remove request." });
+    }
+});
+
+// Remove a friend (unfriend)
+app.post("/api/friends/remove/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        const selfId = req.session.userId;
+
+        await dbRun(
+            "DELETE FROM friend_requests WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)",
+            [selfId, targetId]
+        );
+        res.json({ message: "Friend removed." });
+    } catch (error) {
+        console.error("Remove friend error:", error);
+        res.status(500).json({ message: "Couldn't remove friend." });
+    }
+});
+
+// Check friend status for profile popup
+app.get("/api/friends/status/:id", requireLogin, async (req, res) => {
+    try {
+        const targetId = Number(req.params.id);
+        const selfId = req.session.userId;
+        
+        if (selfId === targetId) return res.json({ status: 'self' });
+
+        const row = await dbGet(
+            `SELECT status, requester_id FROM friend_requests 
+             WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)`,
+            [selfId, targetId]
+        );
+
+        if (!row) return res.json({ status: 'none' });
+        if (row.status === 'accepted') return res.json({ status: 'friends' });
+        if (row.requester_id === selfId) return res.json({ status: 'sent' });
+        return res.json({ status: 'received' });
+
+    } catch (error) {
+        console.error("Friend status error:", error);
+        res.status(500).json({ message: "Couldn't check status." });
+    }
+});
+
+// DM History
+app.get("/api/dm/history/:friendId", requireLogin, async (req, res) => {
+    try {
+        const friendId = Number(req.params.friendId);
+        const myId = req.session.userId;
+
+        if (!Number.isSafeInteger(friendId) || friendId < 1) {
+            return res.status(400).json({ message: "Invalid user ID." });
+        }
+
+        const messages = await dbAll(
+            `SELECT id, sender_id, recipient_id, content, created_at
+             FROM private_messages
+             WHERE (sender_id = $1 AND recipient_id = $2)
+                OR (sender_id = $2 AND recipient_id = $1)
+             ORDER BY created_at ASC
+             LIMIT 50`,
+            [myId, friendId]
+        );
+
+        res.json({ messages });
+    } catch (error) {
+        console.error("DM history error:", error);
+        res.status(500).json({ message: "Couldn't load messages." });
+    }
+});
+
+// Send DM
+app.post("/api/dm/send", requireLogin, async (req, res) => {
+    try {
+        const recipientId = Number(req.body?.recipientId);
+        const content = typeof req.body?.content === "string" ? req.body.content.trim() : "";
+        const senderId = req.session.userId;
+
+        if (!Number.isSafeInteger(recipientId) || recipientId < 1) {
+            return res.status(400).json({ message: "Invalid recipient." });
+        }
+
+        if (!content || content.length > 2000) {
+            return res.status(400).json({ message: "Message must be between 1 and 2000 characters." });
+        }
+
+        if (senderId === recipientId) {
+            return res.status(400).json({ message: "You can't DM yourself." });
+        }
+
+        const sentAt = new Date().toISOString();
+        const result = await dbRun(
+            `INSERT INTO private_messages (sender_id, recipient_id, content, created_at)
+             VALUES ($1, $2, $3, $4)`,
+            [senderId, recipientId, content, sentAt]
+        );
+
+        const message = {
+            id: result.lastID,
+            senderId,
+            recipientId,
+            content,
+            sentAt
+        };
+
+        io.to(`user_${recipientId}`).emit("dm:receive", message);
+        io.to(`user_${senderId}`).emit("dm:sent", message);
+
+        res.json({ message: "Sent.", id: result.lastID });
+    } catch (error) {
+        console.error("DM send error:", error);
+        res.status(500).json({ message: "Couldn't send message." });
+    }
+});
+
+// ==========================================
 // USER PROFILE (for popup)
 // ==========================================
 
@@ -576,7 +814,7 @@ app.get("/api/users/:id", requireLogin, async (req, res) => {
         }
 
         const user = await dbGet(
-            "SELECT id, username, display_name, bio, created_at FROM users WHERE id = ?",
+            "SELECT id, username, display_name, bio, created_at, is_mod FROM users WHERE id = $1",
             [targetId]
         );
 
@@ -585,21 +823,16 @@ app.get("/api/users/:id", requireLogin, async (req, res) => {
         }
 
         const messageCountRow = await dbGet(
-            "SELECT COUNT(*) AS total FROM messages WHERE author = ?",
+            "SELECT COUNT(*) AS total FROM messages WHERE author = $1",
             [user.username]
         );
 
         const selfId = req.session.userId;
         const isSelf = Number(selfId) === targetId;
 
-        let isFriend = false;
-        if (!isSelf) {
-            const friendRow = await dbGet(
-                "SELECT 1 FROM friends WHERE user_id = ? AND friend_id = ?",
-                [selfId, targetId]
-            );
-            isFriend = Boolean(friendRow);
-        }
+        let role = "member";
+        if (Number(user.id) === 1) role = "owner";
+        else if (user.is_mod) role = "mod";
 
         return res.json({
             user: {
@@ -610,7 +843,7 @@ app.get("/api/users/:id", requireLogin, async (req, res) => {
                 createdAt: user.created_at,
                 messageCount: Number(messageCountRow?.total || 0),
                 isSelf,
-                isFriend
+                role
             }
         });
 
@@ -621,7 +854,7 @@ app.get("/api/users/:id", requireLogin, async (req, res) => {
 });
 
 // ==========================================
-// UPDATE PROFILE (bio + display name)
+// UPDATE PROFILE
 // ==========================================
 
 app.post("/api/settings/profile", requireLogin, async (req, res) => {
@@ -636,19 +869,14 @@ app.post("/api/settings/profile", requireLogin, async (req, res) => {
                 : "";
 
         if (displayName.length > 30) {
-            return res.status(400).json({
-                message: "Display name must be 30 characters or less."
-            });
+            return res.status(400).json({ message: "Display name must be 30 characters or less." });
         }
-
         if (bio.length > 300) {
-            return res.status(400).json({
-                message: "Bio must be 300 characters or less."
-            });
+            return res.status(400).json({ message: "Bio must be 300 characters or less." });
         }
 
         await dbRun(
-            "UPDATE users SET display_name = ?, bio = ? WHERE id = ?",
+            "UPDATE users SET display_name = $1, bio = $2 WHERE id = $3",
             [displayName || null, bio, req.session.userId]
         );
 
@@ -665,84 +893,25 @@ app.post("/api/settings/profile", requireLogin, async (req, res) => {
 });
 
 // ==========================================
-// FRIENDS
-// ==========================================
-
-app.post("/api/friends/:id", requireLogin, async (req, res) => {
-    try {
-        const targetId = Number(req.params.id);
-        const selfId = req.session.userId;
-
-        if (!Number.isSafeInteger(targetId) || targetId < 1) {
-            return res.status(400).json({ message: "Invalid user ID." });
-        }
-
-        if (selfId === targetId) {
-            return res.status(400).json({ message: "You can't add yourself." });
-        }
-
-        const targetUser = await dbGet(
-            "SELECT id FROM users WHERE id = ?",
-            [targetId]
-        );
-
-        if (!targetUser) {
-            return res.status(404).json({ message: "User not found." });
-        }
-
-        const existing = await dbGet(
-            "SELECT 1 FROM friends WHERE user_id = ? AND friend_id = ?",
-            [selfId, targetId]
-        );
-
-        if (existing) {
-            // Remove friend (toggle)
-            await dbRun(
-                "DELETE FROM friends WHERE user_id = ? AND friend_id = ?",
-                [selfId, targetId]
-            );
-            return res.json({ message: "Friend removed.", isFriend: false });
-        }
-
-        await dbRun(
-            "INSERT INTO friends (user_id, friend_id) VALUES (?, ?)",
-            [selfId, targetId]
-        );
-
-        return res.json({ message: "Friend added.", isFriend: true });
-
-    } catch (error) {
-        console.error("Friend action error:", error);
-        return res.status(500).json({ message: "Couldn't update friends." });
-    }
-});
-
-// ==========================================
 // LOGOUT
 // ==========================================
 
 app.post("/api/auth/logout", (req, res) => {
     req.session.destroy((error) => {
         if (error) {
-            return res.status(500).json({
-                message: "Couldn't log out."
-            });
+            return res.status(500).json({ message: "Couldn't log out." });
         }
-
         res.clearCookie("durr.sid", {
             httpOnly: true,
             sameSite: "lax",
             secure: isProduction
         });
-
-        return res.json({
-            message: "Successfully logged out."
-        });
+        return res.json({ message: "Successfully logged out." });
     });
 });
 
 // ==========================================
-// ADMIN: DASHBOARD DATA
+// ADMIN ROUTES
 // ==========================================
 
 app.get("/api/admin/overview", requireAdminApi, async (_req, res) => {
@@ -750,85 +919,37 @@ app.get("/api/admin/overview", requireAdminApi, async (_req, res) => {
         const [userCount, messageCount, users, messages] = await Promise.all([
             dbGet("SELECT COUNT(*) AS total FROM users"),
             dbGet("SELECT COUNT(*) AS total FROM messages"),
-
-            dbAll(
-                `SELECT id, username, created_at
-                 FROM users
-                 ORDER BY id ASC
-                 LIMIT 100`
-            ),
-
-            dbAll(
-                `SELECT id, author, content, created_at
-                 FROM messages
-                 ORDER BY id DESC
-                 LIMIT 100`
-            )
+            dbAll(`SELECT id, username, created_at FROM users ORDER BY id ASC LIMIT 100`),
+            dbAll(`SELECT id, author, content, created_at FROM messages ORDER BY id DESC LIMIT 100`)
         ]);
-
         return res.json({
-            stats: {
-                users: userCount.total,
-                messages: messageCount.total
-            },
+            stats: { users: userCount.total, messages: messageCount.total },
             users,
             messages
         });
-
     } catch (error) {
         console.error("Admin overview error:", error);
-
-        return res.status(500).json({
-            message: "Couldn't load the moderation dashboard."
-        });
+        return res.status(500).json({ message: "Couldn't load the moderation dashboard." });
     }
 });
-
-// ==========================================
-// ADMIN: DELETE MESSAGE
-// ==========================================
 
 app.delete("/api/admin/messages/:id", requireAdminApi, async (req, res) => {
     try {
         const messageId = Number(req.params.id);
-
         if (!Number.isSafeInteger(messageId) || messageId < 1) {
-            return res.status(400).json({
-                message: "Invalid message ID."
-            });
+            return res.status(400).json({ message: "Invalid message ID." });
         }
-
-        const result = await dbRun(
-            "DELETE FROM messages WHERE id = ?",
-            [messageId]
-        );
-
+        const result = await dbRun("DELETE FROM messages WHERE id = $1", [messageId]);
         if (result.changes === 0) {
-            return res.status(404).json({
-                message: "That message no longer exists."
-            });
+            return res.status(404).json({ message: "That message no longer exists." });
         }
-
-        io.emit("chat:message-deleted", {
-            id: messageId
-        });
-
-        return res.json({
-            message: "Message deleted successfully."
-        });
-
+        io.emit("chat:message-deleted", { id: messageId });
+        return res.json({ message: "Message deleted successfully." });
     } catch (error) {
         console.error("Admin message deletion error:", error);
-
-        return res.status(500).json({
-            message: "Couldn't delete that message."
-        });
+        return res.status(500).json({ message: "Couldn't delete that message." });
     }
 });
-
-// ==========================================
-// MODERATION ROUTES
-// ==========================================
 
 registerModerationRoutes(app, io, requireLogin, ADMIN_USER_ID);
 
@@ -848,19 +969,15 @@ app.get("/admin/", requireAdminPage, (_req, res) => {
     res.sendFile(path.join(projectRoot, "admin", "index.html"));
 });
 
-// ==========================================
-// HEALTH CHECK
-// ==========================================
-
-app.get("/health", (_req, res) => {
-    res.json({
-        status: "ok"
-    });
+app.get("/friends/", requirePageAuth, (_req, res) => {
+    res.sendFile(path.join(projectRoot, "friends", "index.html"));
 });
 
 // ==========================================
-// STATIC FILES
+// HEALTH & STATIC
 // ==========================================
+
+app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 app.use("/styles", express.static(path.join(projectRoot, "styles")));
 app.use("/scripts", express.static(path.join(projectRoot, "scripts")));
@@ -868,36 +985,18 @@ app.use("/images", express.static(path.join(projectRoot, "images")));
 app.use("/audio", express.static(path.join(projectRoot, "audio")));
 app.use("/videos", express.static(path.join(projectRoot, "videos")));
 
-// ==========================================
-// LANDING PAGE
-// ==========================================
-
 app.get("/", (_req, res) => {
     res.sendFile(path.join(projectRoot, "index.html"));
 });
 
-// ==========================================
-// UNKNOWN API ROUTES
-// ==========================================
-
 app.use("/api", (_req, res) => {
-    res.status(404).json({
-        message: "API endpoint not found."
-    });
+    res.status(404).json({ message: "API endpoint not found." });
 });
-
-// ==========================================
-// ERROR HANDLER
-// ==========================================
 
 app.use((error, _req, res, _next) => {
     console.error("Server error:", error);
-
     if (res.headersSent) return;
-
-    res.status(error.status || 500).json({
-        message: "An unexpected server error occurred."
-    });
+    res.status(error.status || 500).json({ message: "An unexpected server error occurred." });
 });
 
 // ==========================================
@@ -907,14 +1006,11 @@ app.use((error, _req, res, _next) => {
 async function startServer() {
     try {
         await db.ready;
-
         configureSockets(io);
-
         server.listen(port, () => {
             console.log(`Durr is running at http://localhost:${port}`);
             console.log(`Admin account ID: ${ADMIN_USER_ID}`);
         });
-
     } catch (error) {
         console.error("Failed to initialize Durr:", error);
         process.exit(1);

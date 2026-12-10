@@ -25,21 +25,6 @@ typeof window.io === "function"
 ? window.io()
 : null;
 // ==========================================
-// CUSTOM EMOJIS
-// ==========================================
-const CUSTOM_EMOJIS = {
-    'durr': '/images/durr-emoji.png'
-};
-function renderCustomEmojis(element) {
-    if (!element) return;
-    let html = element.innerHTML;
-    for (const [name, src] of Object.entries(CUSTOM_EMOJIS)) {
-        const regex = new RegExp(`:${name}:`, 'g');
-        html = html.replace(regex, `<img src="${src}" class="custom-emoji" alt="${name}" title=":${name}:">`);
-    }
-    element.innerHTML = html;
-}
-// ==========================================
 // PROFILE AVATAR ELEMENTS
 // ==========================================
 const userAvatar = document.getElementById("userAvatar");
@@ -418,7 +403,6 @@ result.message || "Couldn't save your profile picture."
 );
 }
 updateOwnAvatar(result.avatarUrl);
-refreshPopupAvatar();
 closeAvatarModal();
 } catch (error) {
 console.error("Avatar upload failed:", error);
@@ -459,7 +443,6 @@ result.message || "Couldn't remove your profile picture."
 );
 }
 updateOwnAvatar(null);
-refreshPopupAvatar();
 closeAvatarModal();
 } catch (error) {
 console.error("Avatar removal failed:", error);
@@ -743,6 +726,7 @@ actions.appendChild(deleteButton);
 const avatar = document.createElement("div");
 avatar.className = "message-avatar clickable-user";
 avatar.dataset.userId = data.authorId || "";
+avatar.dataset.fallback = displayName.charAt(0).toUpperCase() || "?";
 setAvatarImage(
 avatar,
 data.avatarUrl || null,
@@ -761,10 +745,6 @@ const replyName = data.replyTo.displayName || data.replyTo.author;
 referenceText.textContent =
 `${replyName}: ${data.replyTo.text}`;
 reference.append(arrow, referenceText);
-if (window.twemoji) {
-twemoji.parse(referenceText, { folder: "svg", ext: ".svg" });
-}
-renderCustomEmojis(referenceText);
 if (data.replyTo.id) {
 reference.addEventListener("click", () => {
 scrollToMessage(data.replyTo.id);
@@ -788,10 +768,6 @@ metadata.append(authorElement, timeElement);
 const textElement = document.createElement("p");
 textElement.className = "message-text";
 textElement.textContent = text;
-if (window.twemoji) {
-twemoji.parse(textElement, { folder: "svg", ext: ".svg" });
-}
-renderCustomEmojis(textElement);
 body.append(metadata, textElement);
 message.append(actions, avatar, body);
 const existingMessages = [
@@ -941,153 +917,6 @@ sendButton.disabled =
 });
 }
 // ==========================================
-// EMOJI RACK (emoji picker) — Twemoji-styled
-// ==========================================
-const EMOJI_CATEGORIES = [
-    {
-        title: "Custom",
-        emojis: [
-            { emoji: "durr", image: "/images/durr-emoji.png", name: "durr" }
-        ],
-        isCustom: true
-    },
-    { title: "Smileys & Emotion", emojis: "😀 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥳 😭 😅 🙂 🙃 😉 😌 😜 🤪 🤔 🤗 🙄 😴 🥺 😤 😡 🤯 😱 🤢 🤮 🤧 😷 🤒 🤕 🥵 🥶 😇 🤠 🥸 🫠 🫣 😈 👻 💀 ☠️ 👽 🤖" },
-    { title: "Gestures & Hands", emojis: "👍 👎 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👏 🙌 🤝 🙏 💪 🫶 ✍️ 💅 🤳 👋 🫰" },
-    { title: "Hearts & Love", emojis: "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝" },
-    { title: "Animals & Nature", emojis: "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦆 🦉 🐺 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🦖 🐙 🦀 🐠 🐬 🐳 🦈 🌵 🌳 🌴 🌸 🌼 🌻 🌹 🍀 🌍 🌙 ☀️ ⭐ 🌈 ⚡ ❄️ 🔥 💧 🌊" },
-    { title: "Food & Drink", emojis: "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🌽 🥕 🥐 🧀 🥚 🍳 🥓 🍔 🍟 🍕 🌮 🥗 🍿 🍜 🍣 🍦 🍰 🎂 🍫 🍬 🍭 🍪 ☕ 🧋 🍺 🥂 🍷" },
-    { title: "Activities & Objects", emojis: "⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🎮 🕹️ 🎲 🎯 🎸 🎹 🥁 🎺 🎻 🎨 🎭 🚀 ✈️ 🚗 🚌 🚲 ⛵ 🚢 🛸 💻 🖥️ ⌨️ 🖱️ 📱 📷 🎥 📺 ⏰ ⌛" },
-    { title: "Symbols", emojis: "✅ ❌ ❓ ❗ 💯 🔔 🎵 🎶 ➕ ➖ ✔️ ✖️ 🆗 🆕 🔝 ⚠️ 🚫 ✨ 🌟 💫 💥 🎉 🎊 🎈 💡 🔍 🔒 🔓 🔑 💎 🔮 🧲" }
-];
-const emojiButton = document.querySelector('.composer-icon-button[aria-label="Emoji"]');
-if (emojiButton && messageInput && messageForm) {
-    if (!document.getElementById("durr-emoji-styles")) {
-        const style = document.createElement("style");
-        style.id = "durr-emoji-styles";
-        style.textContent = `
-            .chat-composer { position: relative; }
-            .emoji-rack { position:absolute; bottom:calc(100% + 8px); right:0; width:min(360px, calc(100% - 30px)); max-height:320px; overflow-y:auto; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:0 18px 45px #00000066; padding:12px; z-index:30; display:flex; flex-direction:column; gap:10px; }
-            .emoji-rack[hidden] { display:none; }
-            .emoji-category-title { color:var(--text-muted); font-size:9px; font-weight:700; letter-spacing:1.2px; margin:2px 4px; }
-            .emoji-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(34px, 1fr)); gap:2px; }
-            .emoji-btn { font-size:20px; line-height:1; padding:6px; border:none; background:transparent; border-radius:8px; cursor:pointer; transition:0.12s ease; }
-            .emoji-btn:hover { background:var(--surface-hover); transform:scale(1.15); }
-            .emoji-btn.custom-emoji { padding: 4px; }
-            .emoji-btn.custom-emoji img { width: 28px; height: 28px; }
-            .emoji-rack::-webkit-scrollbar { width:6px; }
-            .emoji-rack::-webkit-scrollbar-thumb { background:var(--surface-hover); border-radius:10px; }
-            .emoji-rack::-webkit-scrollbar-track { background:transparent; }
-            @media (max-width:580px) { .emoji-rack { right:0; } }
-            .message-text img.emoji,
-            .message-reply-reference img.emoji,
-            .reply-preview-text img.emoji {
-                height: 1.35em; width: auto; vertical-align: -0.25em; margin: 0 0.05em; display: inline-block;
-            }
-            .message-text img.custom-emoji,
-            .message-reply-reference img.custom-emoji {
-                height: 2em; width: auto; vertical-align: -0.4em; margin: 0 0.1em;
-            }
-            .emoji-btn img.emoji { width: 22px; height: 22px; vertical-align: middle; }
-        `;
-        document.head.appendChild(style);
-    }
-    const rack = document.createElement("div");
-    rack.className = "emoji-rack";
-    rack.setAttribute("role", "dialog");
-    rack.setAttribute("aria-label", "Emoji picker");
-    rack.hidden = true;
-    EMOJI_CATEGORIES.forEach(category => {
-        const title = document.createElement("div");
-        title.className = "emoji-category-title";
-        title.textContent = category.title;
-        const grid = document.createElement("div");
-        grid.className = "emoji-grid";
-        if (category.isCustom) {
-            category.emojis.forEach(emojiObj => {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "emoji-btn custom-emoji";
-                btn.dataset.emoji = emojiObj.emoji;
-                btn.dataset.image = emojiObj.image;
-                btn.dataset.name = emojiObj.name;
-                btn.setAttribute("aria-label", `Insert ${emojiObj.name}`);
-                const img = document.createElement("img");
-                img.src = emojiObj.image;
-                img.alt = emojiObj.name;
-                btn.appendChild(img);
-                grid.appendChild(btn);
-            });
-        } else {
-            category.emojis.split(/\s+/).filter(Boolean).forEach(emoji => {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "emoji-btn";
-                btn.dataset.emoji = emoji;
-                btn.textContent = emoji;
-                btn.setAttribute("aria-label", `Insert ${emoji}`);
-                grid.appendChild(btn);
-            });
-        }
-        rack.append(title, grid);
-    });
-    if (window.twemoji) {
-        twemoji.parse(rack, { folder: "svg", ext: ".svg" });
-    }
-    messageForm.appendChild(rack);
-    function insertEmoji(emoji, image, name) {
-        const start = messageInput.selectionStart ?? messageInput.value.length;
-        const end = messageInput.selectionEnd ?? messageInput.value.length;
-        let insertText;
-        if (image) {
-            insertText = `:${name}:`;
-        } else {
-            insertText = emoji;
-        }
-        messageInput.value =
-            messageInput.value.slice(0, start) +
-            insertText +
-            messageInput.value.slice(end);
-        const caret = start + insertText.length;
-        messageInput.focus();
-        messageInput.setSelectionRange(caret, caret);
-        messageInput.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    function closeRack() {
-        rack.hidden = true;
-        emojiButton.setAttribute("aria-expanded", "false");
-    }
-    function openRack() {
-        rack.hidden = false;
-        emojiButton.setAttribute("aria-expanded", "true");
-    }
-    emojiButton.setAttribute("aria-expanded", "false");
-    emojiButton.addEventListener("click", (event) => {
-        event.stopPropagation();
-        if (rack.hidden) openRack();
-        else closeRack();
-    });
-    rack.addEventListener("click", (event) => {
-        const btn = event.target.closest(".emoji-btn");
-        if (!btn) return;
-        event.stopPropagation();
-        insertEmoji(btn.dataset.emoji, btn.dataset.image, btn.dataset.name);
-    });
-    document.addEventListener("click", (event) => {
-        if (
-            !rack.hidden &&
-            !rack.contains(event.target) &&
-            event.target !== emojiButton
-        ) {
-            closeRack();
-        }
-    });
-    document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && !rack.hidden) {
-            closeRack();
-        }
-    });
-}
-// ==========================================
 // MEMBERS PANEL
 // ==========================================
 const membersToggleButton = document.getElementById("membersToggleButton");
@@ -1130,9 +959,10 @@ function renderMemberItem(user) {
     const avatar = document.createElement("div");
     avatar.className = "member-avatar clickable-user";
     avatar.dataset.userId = user.id;
+    const initial = (user.displayName || user.username).charAt(0).toUpperCase();
+    avatar.dataset.fallback = initial;
 
     const displayName = user.displayName || user.username;
-    const initial = displayName.charAt(0).toUpperCase();
 
     if (user.avatarUrl) {
         const img = document.createElement("img");
@@ -1203,10 +1033,12 @@ if (durrSocket) {
     });
 }
 // ==========================================
-// USER PROFILE POPUP (inline edit)
+// USER PROFILE POPUP
 // ==========================================
 let userProfilePopup = null;
 let popupData = null;
+let isEditMode = false;
+let currentFriendStatus = 'none'; // none, sent, received, friends
 
 function escapeHTML(str) {
     return String(str || "").replace(/[&<>"']/g, c => ({
@@ -1219,6 +1051,7 @@ function closeUserProfilePopup() {
         userProfilePopup.remove();
         userProfilePopup = null;
         popupData = null;
+        isEditMode = false;
     }
 }
 
@@ -1273,7 +1106,7 @@ function refreshPopupAvatar() {
     buildAvatarPreview(el, currentUser.id, currentUser.displayName || currentUser.username);
 }
 
-function openUserProfilePopup(userId, anchorElement) {
+async function openUserProfilePopup(userId, anchorElement) {
     closeUserProfilePopup();
     if (!currentUser) return;
 
@@ -1289,23 +1122,56 @@ function openUserProfilePopup(userId, anchorElement) {
     userProfilePopup = popup;
     positionPopup(popup, anchorElement);
 
-    fetch(`/api/users/${encodeURIComponent(userId)}`, {
-        credentials: "same-origin"
-    })
-        .then(res => res.json())
-        .then(data => {
-            if (!userProfilePopup) return;
-            if (!data.user) {
-                popup.innerHTML = `<div class="user-profile-popup-error">User not found.</div>`;
-                return;
-            }
-            popupData = data.user;
-            renderProfileView(popup, popupData);
-        })
-        .catch(() => {
-            if (!userProfilePopup) return;
-            popup.innerHTML = `<div class="user-profile-popup-error">Couldn't load profile.</div>`;
-        });
+    try {
+        const [userRes, statusRes] = await Promise.all([
+            fetch(`/api/users/${encodeURIComponent(userId)}`, { credentials: "same-origin" }).then(r => r.json()),
+            fetch(`/api/friends/status/${encodeURIComponent(userId)}`, { credentials: "same-origin" }).then(r => r.json())
+        ]);
+
+        if (!userProfilePopup) return;
+        if (!userRes.user) {
+            popup.innerHTML = `<div class="user-profile-popup-error">User not found.</div>`;
+            return;
+        }
+
+        popupData = userRes.user;
+        currentFriendStatus = statusRes.status || 'none';
+        isEditMode = false;
+        renderProfileView(popup, popupData);
+    } catch (err) {
+        if (!userProfilePopup) return;
+        popup.innerHTML = `<div class="user-profile-popup-error">Couldn't load profile.</div>`;
+    }
+}
+
+function getFriendActionButtons(status) {
+    if (status === 'self') return '';
+    if (status === 'none') {
+        return `<button class="user-profile-action friend add-friend" data-action="add-friend">
+                    <i data-lucide="user-plus"></i><span>Add friend</span>
+                </button>`;
+    }
+    if (status === 'sent') {
+        return `<button class="user-profile-action friend cancel-request" data-action="cancel-request">
+                    <i data-lucide="clock"></i><span>Cancel request</span>
+                </button>`;
+    }
+    if (status === 'received') {
+        return `
+            <button class="user-profile-action friend accept-request" data-action="accept-request">
+                <i data-lucide="user-check"></i><span>Accept</span>
+            </button>
+            <button class="user-profile-action friend reject-request" data-action="reject-request" style="background:var(--surface); color:var(--text-muted);">
+                <i data-lucide="x"></i>
+            </button>
+        `;
+    }
+    if (status === 'friends') {
+        return `<button class="user-profile-action friend remove-friend" data-action="remove-friend">
+                    <i data-lucide="user-x"></i><span>Remove friend</span>
+                </button>`;
+    }
+    return '';
 }
 
 function renderProfileView(popup, u) {
@@ -1313,20 +1179,19 @@ function renderProfileView(popup, u) {
     const initial = displayName.charAt(0).toUpperCase();
     const avatarUrl = makeAvatarUrl(u.id);
 
-    const actionButton = u.isSelf
+    let roleBadge = "";
+    if (u.role === "owner") {
+        roleBadge = `<span class="user-profile-role-badge owner">Owner</span>`;
+    } else if (u.role === "mod") {
+        roleBadge = `<span class="user-profile-role-badge mod">Mod</span>`;
+    }
+
+    const actionButtons = u.isSelf
         ? `<button class="user-profile-action edit-profile" data-action="edit">
                <i data-lucide="pencil"></i>
                <span>Edit profile</span>
            </button>`
-        : u.isFriend
-        ? `<button class="user-profile-action friend remove-friend" data-action="remove-friend">
-               <i data-lucide="user-x"></i>
-               <span>Remove friend</span>
-           </button>`
-        : `<button class="user-profile-action friend add-friend" data-action="add-friend">
-               <i data-lucide="user-plus"></i>
-               <span>Add friend</span>
-           </button>`;
+        : getFriendActionButtons(currentFriendStatus);
 
     popup.innerHTML = `
         <div class="user-profile-popup-banner"></div>
@@ -1338,7 +1203,10 @@ function renderProfileView(popup, u) {
             </div>
         </div>
         <div class="user-profile-popup-body">
-            <div class="user-profile-popup-name">${escapeHTML(displayName)}</div>
+            <div class="user-profile-popup-name-row">
+                <div class="user-profile-popup-name">${escapeHTML(displayName)}</div>
+                ${roleBadge}
+            </div>
             <div class="user-profile-popup-username">@${escapeHTML(u.username)}</div>
             ${u.bio ? `<div class="user-profile-popup-bio">${escapeHTML(u.bio)}</div>` : ''}
             <div class="user-profile-popup-stats">
@@ -1352,51 +1220,56 @@ function renderProfileView(popup, u) {
                 </div>
             </div>
             <div class="user-profile-popup-actions">
-                ${actionButton}
+                ${actionButtons}
             </div>
         </div>
     `;
 
     if (window.lucide) window.lucide.createIcons();
 
-    const actionBtn = popup.querySelector(".user-profile-action");
-    if (!actionBtn) return;
+    popup.querySelectorAll(".user-profile-action").forEach(btn => {
+        btn.addEventListener("click", async (event) => {
+            event.stopPropagation();
+            const action = btn.dataset.action;
+            
+            if (action === "edit") {
+                isEditMode = true;
+                renderProfileEdit(popup, u);
+                return;
+            }
 
-    actionBtn.addEventListener("click", async () => {
-        const action = actionBtn.dataset.action;
-        if (action === "edit") {
-            renderProfileEdit(popup, u);
-            return;
-        }
-        if (action === "add-friend" || action === "remove-friend") {
-            actionBtn.disabled = true;
-            const label = actionBtn.querySelector("span");
-            const original = label.textContent;
-            label.textContent = "Updating...";
+            btn.disabled = true;
+            const label = btn.querySelector("span");
+            if (label) label.textContent = "Updating...";
+
             try {
-                const res = await fetch(`/api/friends/${encodeURIComponent(u.id)}`, {
+                let endpoint = "";
+                if (action === "add-friend") endpoint = `/api/friends/request/${u.id}`;
+                else if (action === "cancel-request") endpoint = `/api/friends/reject/${u.id}`;
+                else if (action === "accept-request") endpoint = `/api/friends/accept/${u.id}`;
+                else if (action === "reject-request") endpoint = `/api/friends/reject/${u.id}`;
+                else if (action === "remove-friend") endpoint = `/api/friends/remove/${u.id}`;
+
+                const res = await fetch(endpoint, {
                     method: "POST",
                     credentials: "same-origin",
                     headers: { "Accept": "application/json" }
                 });
                 const result = await res.json();
                 if (!res.ok) throw new Error(result.message || "Failed.");
-                u.isFriend = result.isFriend;
-                if (result.isFriend) {
-                    actionBtn.className = "user-profile-action friend remove-friend";
-                    actionBtn.dataset.action = "remove-friend";
-                    actionBtn.innerHTML = `<i data-lucide="user-x"></i><span>Remove friend</span>`;
-                } else {
-                    actionBtn.className = "user-profile-action friend add-friend";
-                    actionBtn.dataset.action = "add-friend";
-                    actionBtn.innerHTML = `<i data-lucide="user-plus"></i><span>Add friend</span>`;
-                }
-                if (window.lucide) window.lucide.createIcons();
+
+                // Update status based on action
+                if (action === "add-friend") currentFriendStatus = 'sent';
+                else if (action === "cancel-request" || action === "reject-request") currentFriendStatus = 'none';
+                else if (action === "accept-request") currentFriendStatus = 'friends';
+                else if (action === "remove-friend") currentFriendStatus = 'none';
+
+                renderProfileView(popup, u);
             } catch (err) {
-                label.textContent = "Try again";
-                actionBtn.disabled = false;
+                if (label) label.textContent = "Try again";
+                btn.disabled = false;
             }
-        }
+        });
     });
 }
 
@@ -1436,7 +1309,7 @@ function renderProfileEdit(popup, u) {
             <p class="user-profile-edit-notice" id="popupEditNotice" role="status"></p>
             <div class="user-profile-popup-actions">
                 <button type="button" class="user-profile-action cancel" id="popupCancelEdit">Cancel</button>
-                <button type="button" class="user-profile-action save" id="popupSaveProfile">Save changes</button>
+                <button type="button" class="user-profile-action save" id="popupSaveProfile">Save</button>
             </div>
         </div>
     `;
@@ -1456,15 +1329,19 @@ function renderProfileEdit(popup, u) {
     const displayNameInput = popup.querySelector("#popupDisplayName");
     const bioInput = popup.querySelector("#popupBio");
 
-    changeAvatarBtn.addEventListener("click", () => {
+    changeAvatarBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
         openAvatarModal();
     });
 
-    cancelBtn.addEventListener("click", () => {
+    cancelBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        isEditMode = false;
         renderProfileView(popup, popupData);
     });
 
-    saveBtn.addEventListener("click", async () => {
+    saveBtn.addEventListener("click", async (event) => {
+        event.stopPropagation();
         const newDisplayName = displayNameInput.value.trim();
         const newBio = bioInput.value.trim();
         saveBtn.disabled = true;
@@ -1485,7 +1362,6 @@ function renderProfileEdit(popup, u) {
             const result = await res.json();
             if (!res.ok) throw new Error(result.message || "Couldn't save.");
 
-            // Update local state so the popup + left panel reflect changes.
             currentUser.displayName = result.displayName || null;
             currentUser.bio = result.bio || "";
             popupData.displayName = result.displayName || null;
@@ -1497,12 +1373,13 @@ function renderProfileEdit(popup, u) {
             }
             updateOwnAvatar(currentUser.avatarUrl || null);
 
+            isEditMode = false;
             renderProfileView(popup, popupData);
         } catch (err) {
             notice.textContent = err.message;
             saveBtn.disabled = false;
             cancelBtn.disabled = false;
-            saveBtn.textContent = "Save changes";
+            saveBtn.textContent = "Save";
         }
     });
 }
@@ -1518,7 +1395,8 @@ document.addEventListener("click", (event) => {
         }
     }
     const inAvatarModal = avatarModal && avatarModal.contains(event.target);
-    if (userProfilePopup && !userProfilePopup.contains(event.target) && !inAvatarModal) {
+    const inPopup = userProfilePopup && userProfilePopup.contains(event.target);
+    if (userProfilePopup && !inPopup && !inAvatarModal) {
         closeUserProfilePopup();
     }
 });
@@ -1578,6 +1456,33 @@ if (data && data.id !== undefined) {
 removeMessage(data.id);
 }
 });
+
+// ==========================================
+// REAL-TIME AVATAR UPDATES
+// ==========================================
+durrSocket.on("user:avatar-updated", (data) => {
+    if (!data || !data.userId) return;
+    const userId = String(data.userId);
+    const newUrl = data.avatarUrl ? `${data.avatarUrl}&t=${Date.now()}` : null;
+
+    document.querySelectorAll(`.message-avatar[data-user-id="${userId}"]`).forEach(el => {
+        setAvatarImage(el, newUrl, el.dataset.fallback || "?");
+    });
+
+    document.querySelectorAll(`.member-avatar[data-user-id="${userId}"]`).forEach(el => {
+        setAvatarImage(el, newUrl, el.dataset.fallback || "?");
+    });
+
+    if (currentUser && String(currentUser.id) === userId) {
+        updateOwnAvatar(newUrl);
+    }
+
+    const userInList = allUsers.find(u => String(u.id) === userId);
+    if (userInList) {
+        userInList.avatarUrl = newUrl;
+    }
+});
+
 // ==========================================
 // INITIALIZE
 // ==========================================

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#20212a">
+<title>Friends — Durr</title>
+<link rel="stylesheet" href="/styles/friends.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/scripts/friends.js" defer></script>
+</head>
+<body>
+<div class="friends-app">
+    <!-- Sidebar: Friends List & Requests -->
+    <aside class="friends-sidebar">
+        <header class="friends-sidebar-header">
+            <a href="/chat/" class="friends-logo">
+                <img src="/images/durr.png" alt="">
+                <span>durr<span>.</span></span>
+            </a>
+            <a href="/chat/" class="back-to-chat">
+                <i data-lucide="message-circle"></i>
+                Back to chat
+            </a>
+        </header>
+        <div class="friends-list-container">
+            <h3 class="friends-list-title">Friends</h3>
+            <ul class="friends-list" id="friendsList">
+                <li class="friends-empty">Loading friends...</li>
+            </ul>
+
+            <h3 class="friends-list-title" style="margin-top: 24px;">Incoming Requests</h3>
+            <ul class="friends-list" id="incomingRequestsList">
+                <li class="friends-empty">Loading...</li>
+            </ul>
+
+            <h3 class="friends-list-title" style="margin-top: 24px;">Outgoing Requests</h3>
+            <ul class="friends-list" id="outgoingRequestsList">
+                <li class="friends-empty">Loading...</li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- Main: DM Window -->
+    <main class="friends-main">
+        <div class="dm-placeholder" id="dmPlaceholder">
+            <div class="dm-placeholder-icon">
+                <i data-lucide="users"></i>
+            </div>
+            <h2>Select a friend</h2>
+            <p>Choose a friend from the list to start a conversation.</p>
+        </div>
+
+        <div class="dm-window hidden" id="dmWindow">
+            <header class="dm-header">
+                <div class="dm-header-info">
+                    <div class="dm-header-avatar" id="dmHeaderAvatar">?</div>
+                    <div>
+                        <h2 id="dmHeaderName">Friend Name</h2>
+                        <span class="dm-header-status">Online</span>
+                    </div>
+                </div>
+            </header>
+
+            <section class="dm-content" id="dmContent">
+                <div class="dm-messages" id="dmMessages">
+                    <!-- Messages load here -->
+                </div>
+            </section>
+
+            <footer class="dm-composer">
+                <form class="dm-form" id="dmForm">
+                    <input
+                        type="text"
+                        id="dmInput"
+                        placeholder="Message @friend..."
+                        autocomplete="off"
+                        maxlength="2000"
+                    >
+                    <button type="submit" class="dm-send-button" id="dmSendButton" aria-label="Send message">
+                        <i data-lucide="send"></i>
+                    </button>
+                </form>
+            </footer>
+        </div>
+    </main>
+</div>
+</body>
+</html>

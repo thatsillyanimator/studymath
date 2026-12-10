@@ -1540,3 +1540,32 @@ PROFILE POPUP — EDIT MODE
 .user-profile-action.save:hover:not(:disabled) {
     background: var(--accent-hover);
 }
+
+/* ==========================================
+ROLE BADGES IN PROFILE POPUP
+========================================== */
+.user-profile-popup-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+}
+.user-profile-role-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+}
+.user-profile-role-badge.owner {
+    background: #8996f520;
+    color: #8996f5;
+    border: 1px solid #8996f540;
+}
+.user-profile-role-badge.mod {
+    background: #72d6a420;
+    color: #72d6a4;
+    border: 1px solid #72d6a440;
+}

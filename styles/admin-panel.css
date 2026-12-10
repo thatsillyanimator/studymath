@@ -1,317 +1,456 @@
-.admin-dock {
-  position: fixed;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 320px;
-  background: #1e1f26;
-  border-left: 1px solid #3a3b45;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  transform: translateX(100%);
-  transition: transform 0.3s ease;
-  box-shadow: -5px 0 25px rgba(0,0,0,0.5);
+.admin-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
 }
-.admin-dock.open {
-  transform: translateX(0);
+
+.admin-modal[hidden] {
+    display: none;
 }
-.admin-dock[hidden] {
-  display: none;
+
+.admin-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: #000000a8;
+    backdrop-filter: blur(5px);
+    animation: backdropFade 0.2s ease;
 }
-.admin-dock-rail {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #8996f5;
-  color: white;
-  border: none;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  z-index: 999;
-  box-shadow: 0 4px 15px rgba(137, 150, 245, 0.4);
-  transition: transform 0.2s;
+
+@keyframes backdropFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
-.admin-dock-rail:hover {
-  transform: scale(1.1);
+
+.admin-modal-content {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 600px);
+    max-height: 85vh;
+    background: #20212a;
+    border: 1px solid #3a3b45;
+    border-radius: 16px;
+    box-shadow: 0 25px 80px #00000070;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalSlide 0.25s ease;
 }
-.admin-dock-rail svg {
-  width: 22px;
-  height: 22px;
+
+@keyframes modalSlide {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
-.admin-dock-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+
+.admin-modal-header {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #3a3b45;
+    background: #252630;
 }
-.admin-dock-header {
-  padding: 20px;
-  border-bottom: 1px solid #3a3b45;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+
+.admin-modal-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
 }
-.admin-dock-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+
+.admin-modal-title i {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    color: #8996f5;
+    background: #8996f51a;
+    border-radius: 10px;
 }
-.admin-dock-title svg {
-  width: 24px;
-  height: 24px;
-  color: #8996f5;
+
+.admin-modal-title div span {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #8996f5;
+    margin-bottom: 2px;
 }
-.admin-dock-title span {
-  display: block;
-  font-size: 10px;
-  color: #8996f5;
-  font-weight: 700;
-  letter-spacing: 1px;
+
+.admin-modal-title div h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    margin: 0;
 }
-.admin-dock-title h2 {
-  font-size: 16px;
-  margin: 0;
-  color: white;
+
+.admin-modal-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    color: #a8aab8;
+    background: #2b2c37;
+    border: 1px solid #3a3b45;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.15s ease;
 }
-.admin-dock-header-actions {
-  display: flex;
-  gap: 8px;
+
+.admin-modal-close:hover {
+    color: white;
+    background: #3b3d4b;
 }
-.admin-dock-icon-button {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: #2b2c37;
-  border: 1px solid #3a3b45;
-  color: #a8aab8;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: 0.2s;
+
+.admin-modal-close svg {
+    width: 18px;
+    height: 18px;
 }
-.admin-dock-icon-button:hover {
-  background: #3b3d4b;
-  color: white;
+
+.admin-modal-stats {
+    display: flex;
+    gap: 15px;
+    padding: 18px 24px;
+    border-bottom: 1px solid #3a3b45;
+    background: #252630;
 }
-.admin-dock-icon-button svg {
-  width: 16px;
-  height: 16px;
+
+.admin-modal-stat {
+    flex: 1;
+    padding: 14px;
+    background: #2b2c37;
+    border: 1px solid #3a3b45;
+    border-radius: 10px;
+    text-align: center;
 }
-.admin-dock-stats {
-  display: flex;
-  gap: 15px;
-  padding: 15px 20px;
-  border-bottom: 1px solid #3a3b45;
+
+.admin-modal-stat span {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #777989;
+    margin-bottom: 6px;
 }
-.admin-dock-stat {
-  flex: 1;
-  background: #2b2c37;
-  padding: 12px;
-  border-radius: 10px;
-  text-align: center;
+
+.admin-modal-stat strong {
+    font-size: 22px;
+    color: white;
 }
-.admin-dock-stat span {
-  display: block;
-  font-size: 9px;
-  color: #777989;
-  font-weight: 700;
-  letter-spacing: 1px;
-  margin-bottom: 6px;
+
+.admin-modal-notice {
+    min-height: 18px;
+    margin: 12px 24px 0;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    text-align: center;
+    color: #e78b8b;
+    background: #e78b8b20;
+    border: 1px solid #e78b8b40;
 }
-.admin-dock-stat strong {
-  font-size: 20px;
-  color: white;
+
+.admin-modal-notice.success {
+    color: #72d6a4;
+    background: #72d6a420;
+    border-color: #72d6a440;
 }
-.admin-dock-notice {
-  margin: 10px 20px 0;
-  padding: 10px;
-  border-radius: 8px;
-  font-size: 11px;
-  text-align: center;
-  min-height: 18px;
+
+.admin-modal-tabs {
+    display: flex;
+    padding: 16px 24px 0;
+    gap: 10px;
+    border-bottom: 1px solid #3a3b45;
 }
-.admin-dock-notice.success {
-  background: #72d6a420;
-  color: #72d6a4;
-  border: 1px solid #72d6a440;
+
+.admin-modal-tab {
+    flex: 1;
+    padding: 12px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #777989;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
 }
-.admin-dock-notice:not(.success) {
-  background: #e78b8b20;
-  color: #e78b8b;
-  border: 1px solid #e78b8b40;
+
+.admin-modal-tab.active {
+    color: #8996f5;
+    border-bottom-color: #8996f5;
 }
-.admin-dock-tabs {
-  display: flex;
-  padding: 15px 20px 0;
-  gap: 10px;
+
+.admin-modal-tab:hover {
+    color: white;
 }
-.admin-dock-tab {
-  flex: 1;
-  padding: 10px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: #777989;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s;
+
+.admin-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    min-height: 300px;
+    max-height: 50vh;
 }
-.admin-dock-tab.active {
-  color: #8996f5;
-  border-bottom-color: #8996f5;
+
+.admin-modal-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
-.admin-dock-tab:hover {
-  color: white;
+
+.admin-modal-list[hidden] {
+    display: none;
 }
-.admin-dock-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 15px 20px;
+
+.admin-modal-empty {
+    text-align: center;
+    color: #777989;
+    font-size: 12px;
+    padding: 30px 0;
 }
-.admin-dock-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+
+.admin-modal-message-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    background: #2b2c37;
+    border: 1px solid #3a3b45;
+    border-radius: 10px;
 }
-.admin-dock-list[hidden] {
-  display: none;
+
+.admin-modal-message-content strong {
+    display: block;
+    font-size: 12px;
+    color: #8996f5;
+    margin-bottom: 5px;
 }
-.admin-dock-empty {
-  text-align: center;
-  color: #777989;
-  font-size: 12px;
-  padding: 30px 0;
+
+.admin-modal-message-content p {
+    margin: 0;
+    font-size: 13px;
+    color: #d5d6df;
+    line-height: 1.5;
+    word-break: break-word;
 }
-.admin-dock-message-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
-  background: #2b2c37;
-  border-radius: 10px;
-  border: 1px solid #3a3b45;
+
+.admin-modal-member-search {
+    position: sticky;
+    top: 0;
+    background: #20212a;
+    padding: 10px;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #3a3b45;
 }
-.admin-dock-message-content strong {
-  display: block;
-  font-size: 11px;
-  color: #8996f5;
-  margin-bottom: 4px;
+
+.admin-modal-member-search input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    color: white;
+    background: #2b2c37;
+    border: 1px solid #3a3b45;
+    border-radius: 8px;
+    font-size: 12px;
+    outline: none;
 }
-.admin-dock-message-content p {
-  margin: 0;
-  font-size: 12px;
-  color: #d5d6df;
-  line-height: 1.4;
-  word-break: break-word;
+
+.admin-modal-member-search input:focus {
+    border-color: #8996f5;
 }
-.admin-dock-member-item {
-  padding: 12px;
-  background: #2b2c37;
-  border-radius: 10px;
-  border: 1px solid #3a3b45;
+
+.admin-modal-member-search button {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    color: #777989;
+    background: #2b2c37;
+    border: 1px solid #3a3b45;
+    border-radius: 8px;
+    cursor: pointer;
 }
-.admin-dock-member-info {
-  margin-bottom: 10px;
+
+.admin-modal-member-search button:hover {
+    color: white;
+    background: #3b3d4b;
 }
-.admin-dock-member-info strong {
-  font-size: 13px;
-  color: white;
+
+.admin-modal-member-search button svg {
+    width: 16px;
+    height: 16px;
 }
-.admin-dock-badges {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
+
+.admin-modal-member-item {
+    padding: 14px;
+    background: #2b2c37;
+    border: 1px solid #3a3b45;
+    border-radius: 10px;
 }
+
+.admin-modal-member-info {
+    margin-bottom: 12px;
+}
+
+.admin-modal-member-info strong {
+    font-size: 14px;
+    color: white;
+    display: block;
+    margin-bottom: 3px;
+}
+
+.admin-modal-member-username {
+    display: block;
+    color: #777989;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.admin-modal-badges {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
 .badge {
-  font-size: 9px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-weight: 700;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
 }
+
 .badge.mod {
-  background: #8996f520;
-  color: #8996f5;
+    background: #8996f520;
+    color: #8996f5;
 }
+
 .badge.banned {
-  background: #e78b8b20;
-  color: #e78b8b;
+    background: #e78b8b20;
+    color: #e78b8b;
 }
-.admin-dock-member-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+
+.admin-modal-member-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
-.admin-dock-action-btn {
-  padding: 6px 10px;
-  border-radius: 6px;
-  border: none;
-  font-size: 10px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s;
-  color: white;
+
+.admin-modal-action-btn {
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: none;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+    color: white;
 }
-.admin-dock-action-btn.delete {
-  background: #e78b8b20;
-  color: #e78b8b;
+
+.admin-modal-action-btn.delete {
+    background: #e78b8b20;
+    color: #e78b8b;
 }
-.admin-dock-action-btn.delete:hover {
-  background: #e78b8b;
-  color: white;
+
+.admin-modal-action-btn.delete:hover {
+    background: #e78b8b;
+    color: white;
 }
-.admin-dock-action-btn.kick {
-  background: #faa61a20;
-  color: #faa61a;
+
+.admin-modal-action-btn.kick {
+    background: #faa61a20;
+    color: #faa61a;
 }
-.admin-dock-action-btn.kick:hover {
-  background: #faa61a;
-  color: white;
+
+.admin-modal-action-btn.kick:hover {
+    background: #faa61a;
+    color: white;
 }
-.admin-dock-action-btn.ban {
-  background: #e78b8b20;
-  color: #e78b8b;
+
+.admin-modal-action-btn.ban {
+    background: #e78b8b20;
+    color: #e78b8b;
 }
-.admin-dock-action-btn.ban:hover {
-  background: #e78b8b;
-  color: white;
+
+.admin-modal-action-btn.ban:hover {
+    background: #e78b8b;
+    color: white;
 }
-.admin-dock-action-btn.unban {
-  background: #72d6a420;
-  color: #72d6a4;
+
+.admin-modal-action-btn.unban {
+    background: #72d6a420;
+    color: #72d6a4;
 }
-.admin-dock-action-btn.unban:hover {
-  background: #72d6a4;
-  color: white;
+
+.admin-modal-action-btn.unban:hover {
+    background: #72d6a4;
+    color: white;
 }
-.admin-dock-action-btn.mod {
-  background: #8996f520;
-  color: #8996f5;
+
+.admin-modal-action-btn.mod {
+    background: #8996f520;
+    color: #8996f5;
 }
-.admin-dock-action-btn.mod:hover {
-  background: #8996f5;
-  color: white;
+
+.admin-modal-action-btn.mod:hover {
+    background: #8996f5;
+    color: white;
 }
-.admin-dock-action-btn.unmod {
-  background: #77798920;
-  color: #a8aab8;
+
+.admin-modal-action-btn.unmod {
+    background: #77798920;
+    color: #a8aab8;
 }
-.admin-dock-action-btn.unmod:hover {
-  background: #777989;
-  color: white;
+
+.admin-modal-action-btn.unmod:hover {
+    background: #777989;
+    color: white;
 }
-.admin-dock-footer {
-  padding: 15px 20px;
-  border-top: 1px solid #3a3b45;
-  text-align: center;
-  font-size: 10px;
-  color: #777989;
+
+.admin-modal-footer {
+    padding: 14px 24px;
+    border-top: 1px solid #3a3b45;
+    text-align: center;
+    font-size: 10px;
+    color: #777989;
+    background: #252630;
+}
+
+/* Trigger button in chat header */
+.admin-trigger-button {
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    color: #777989;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.admin-trigger-button:hover {
+    color: white;
+    background: #3b3d4b;
+}
+
+.admin-trigger-button svg {
+    width: 18px;
+    height: 18px;
 }

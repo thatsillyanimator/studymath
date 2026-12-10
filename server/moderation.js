@@ -47,13 +47,43 @@ module.exports = function registerModerationRoutes(app, io, requireLogin, ADMIN_
             if (role !== "admin" && role !== "mod") {
                 return res.status(403).json({ message: "Forbidden." });
             }
-            
-            const users = await new Promise((resolve, reject) => {
-                db.all("SELECT id, username, is_mod, is_banned FROM users ORDER BY id ASC LIMIT 100", [], (err, rows) => {
-                    if (err) reject(err);
-                    else resolve(rows);
+
+            // Optional search query — matches username OR display_name (case-insensitive)
+            const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+
+            let users;
+            if (query) {
+                const pattern = `%${query.toLowerCase()}%`;
+                users = await new Promise((resolve, reject) => {
+                    db.all(
+                        `SELECT id, username, display_name, is_mod, is_banned
+                         FROM users
+                         WHERE LOWER(username) LIKE ?
+                            OR LOWER(display_name) LIKE ?
+                         ORDER BY id ASC`,
+                        [pattern, pattern],
+                        (err, rows) => {
+                            if (err) reject(err);
+                            else resolve(rows);
+                        }
+                    );
                 });
-            });
+            } else {
+                // No limit — return every member
+                users = await new Promise((resolve, reject) => {
+                    db.all(
+                        `SELECT id, username, display_name, is_mod, is_banned
+                         FROM users
+                         ORDER BY id ASC`,
+                        [],
+                        (err, rows) => {
+                            if (err) reject(err);
+                            else resolve(rows);
+                        }
+                    );
+                });
+            }
+
             res.json({ users });
         } catch (error) {
             console.error("Staff overview error:", error);
@@ -104,7 +134,6 @@ module.exports = function registerModerationRoutes(app, io, requireLogin, ADMIN_
 
             const targetRole = targetUser.is_banned ? "banned" : (targetUser.is_mod ? "mod" : "member");
 
-            // Permissions check
             if (actorRole !== "admin") {
                 if (action === "ban" || action === "unban" || action === "mod" || action === "unmod") {
                     return res.status(403).json({ message: "Only admins can perform this action." });
@@ -123,7 +152,6 @@ module.exports = function registerModerationRoutes(app, io, requireLogin, ADMIN_
 
                 const sockets = await io.fetchSockets();
                 for (const socket of sockets) {
-                    // FIXED: Use socket.data.user.id instead of handshake.session
                     if (socket.data.user && String(socket.data.user.id) === String(targetId)) {
                         socket.emit("moderation:removed");
                         setTimeout(() => {
@@ -152,7 +180,6 @@ module.exports = function registerModerationRoutes(app, io, requireLogin, ADMIN_
                 await dbRun("UPDATE users SET is_mod = TRUE WHERE id = ?", [targetId]);
                 const sockets = await io.fetchSockets();
                 for (const socket of sockets) {
-                    // FIXED: Use socket.data.user.id
                     if (socket.data.user && String(socket.data.user.id) === String(targetId)) {
                         socket.emit("moderation:role-changed");
                     }
@@ -167,7 +194,6 @@ module.exports = function registerModerationRoutes(app, io, requireLogin, ADMIN_
                 await dbRun("UPDATE users SET is_mod = FALSE WHERE id = ?", [targetId]);
                 const sockets = await io.fetchSockets();
                 for (const socket of sockets) {
-                    // FIXED: Use socket.data.user.id
                     if (socket.data.user && String(socket.data.user.id) === String(targetId)) {
                         socket.emit("moderation:role-changed");
                     }

@@ -290,89 +290,70 @@ You're chatting on Durr.
 </p>
 </footer>
 </main>
-<!-- ADMIN DOCK (hidden for everyone except the admin account) -->
-<aside class="admin-dock" id="adminDock" aria-label="Admin panel" hidden>
-<button
-class="admin-dock-rail"
-id="adminDockExpand"
-type="button"
-title="Open admin panel"
-aria-label="Open admin panel"
->
-<i data-lucide="shield-check"></i>
-</button>
-<div class="admin-dock-panel">
-<header class="admin-dock-header">
-<div class="admin-dock-title">
-<i data-lucide="shield-check"></i>
-<div>
-<span>ADMIN</span>
-<h2>Moderation</h2>
+<!-- ADMIN MODAL (hidden for everyone except admin/mod accounts) -->
+<div class="admin-modal" id="adminModal" hidden>
+    <div class="admin-modal-backdrop" id="adminModalBackdrop"></div>
+    <div class="admin-modal-content">
+        <header class="admin-modal-header">
+            <div class="admin-modal-title">
+                <i data-lucide="shield-check"></i>
+                <div>
+                    <span>ADMIN</span>
+                    <h2>Moderation Panel</h2>
+                </div>
+            </div>
+            <button
+                class="admin-modal-close"
+                id="adminModalClose"
+                type="button"
+                title="Close panel"
+                aria-label="Close admin panel"
+            >
+                <i data-lucide="x"></i>
+            </button>
+        </header>
+        <section class="admin-modal-stats">
+            <div class="admin-modal-stat">
+                <span>ACCOUNTS</span>
+                <strong id="adminModalUsers">—</strong>
+            </div>
+            <div class="admin-modal-stat">
+                <span>MESSAGES</span>
+                <strong id="adminModalMessages">—</strong>
+            </div>
+        </section>
+        <p class="admin-modal-notice" id="adminModalNotice" role="status"></p>
+        <div class="admin-modal-tabs" role="tablist">
+            <button
+                class="admin-modal-tab active"
+                type="button"
+                role="tab"
+                data-admin-tab="messages"
+            >
+                Messages
+            </button>
+            <button
+                class="admin-modal-tab"
+                type="button"
+                role="tab"
+                data-admin-tab="members"
+            >
+                Members
+            </button>
+        </div>
+        <div class="admin-modal-body">
+            <ul class="admin-modal-list" id="adminModalMessageList">
+                <li class="admin-modal-empty">Loading messages...</li>
+            </ul>
+            <ul class="admin-modal-list" id="adminModalMemberList" hidden>
+                <li class="admin-modal-empty">Loading members...</li>
+            </ul>
+        </div>
+        <footer class="admin-modal-footer">
+            Owner account #1 · Live
+        </footer>
+    </div>
 </div>
-</div>
-<div class="admin-dock-header-actions">
-<button
-class="admin-dock-icon-button"
-id="adminDockRefresh"
-type="button"
-title="Refresh"
-aria-label="Refresh admin panel"
->
-<i data-lucide="refresh-cw"></i>
-</button>
-<button
-class="admin-dock-icon-button"
-id="adminDockCollapse"
-type="button"
-title="Collapse panel"
-aria-label="Collapse admin panel"
->
-<i data-lucide="chevron-right"></i>
-</button>
-</div>
-</header>
-<section class="admin-dock-stats">
-<div class="admin-dock-stat">
-<span>ACCOUNTS</span>
-<strong id="adminDockUsers">—</strong>
-</div>
-<div class="admin-dock-stat">
-<span>MESSAGES</span>
-<strong id="adminDockMessages">—</strong>
-</div>
-</section>
-<p class="admin-dock-notice" id="adminDockNotice" role="status"></p>
-<div class="admin-dock-tabs" role="tablist">
-<button
-class="admin-dock-tab active"
-type="button"
-role="tab"
-data-admin-tab="messages"
->
-Messages
-</button>
-<button
-class="admin-dock-tab"
-type="button"
-role="tab"
-data-admin-tab="members"
->
-Members
-</button>
-</div>
-<div class="admin-dock-body">
-<ul class="admin-dock-list" id="adminDockMessageList">
-<li class="admin-dock-empty">Loading messages...</li>
-</ul>
-<ul class="admin-dock-list" id="adminDockMemberList" hidden>
-<li class="admin-dock-empty">Loading members...</li>
-</ul>
-</div>
-<footer class="admin-dock-footer">
-Owner account #1 · Live
-</footer>
-</div>
-</aside>
 <!-- MEMBERS PANEL -->
 <aside class="members-panel" id="membersPanel" aria-label="Members list">
     <header class="members-panel-header">
